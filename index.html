@@ -70,10 +70,8 @@ main{margin-left:var(--nav);padding:24px;max-width:1500px}
 #topline{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}
 #topline #note{flex:1 1 300px;margin:0;order:-1}
 #lang{display:flex;gap:4px;background:#fff;border-radius:12px;padding:4px;}
-#app{display:flex;align-items:center;justify-content:center;gap:8px}
 .dl{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #lform .alt{display:flex;align-items:center;justify-content:center;gap:8px}
-@media(max-width:760px){#app{flex:1 0 100%;order:-2}}
 #xl{margin-left:auto;display:flex;align-items:center;gap:8px}
 #dot{width:12px;height:12px;border-radius:50%;background:#7dffb0;border:2px solid #fff}#dot.bad{background:#ff4b3e}
 dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
@@ -113,7 +111,7 @@ dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
 </nav>
 <main>
 <div id="warn" role="alert" hidden></div>
-<div id="topline"><button class="btn" id="app" data-a="install"><svg class="dl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span>Телефонга юклаб олиш</span></button><button class="btn" id="xl" data-a="sheets"><i id="dot" hidden></i><span>Excel</span></button><div id="lang" role="group" aria-label="Тил / Язык"><button data-lang="uz">Ўзбекча</button><button data-lang="ru">Русский</button></div>
+<div id="topline"><button class="btn" id="xl" data-a="sheets"><i id="dot" hidden></i><span>Excel</span></button><div id="lang" role="group" aria-label="Тил / Язык"><button data-lang="uz">Ўзбекча</button><button data-lang="ru">Русский</button></div>
 <div id="note" hidden><span>Чеклар, долглар, нархлар ва склад сонлари намуна.</span><button data-a="cleardemo">Намуна чекларни ўчириш</button></div></div>
 
 <!-- КАССА -->
