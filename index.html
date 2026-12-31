@@ -216,7 +216,7 @@ dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
 <style>
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
 .fig{background:#fff;border-radius:16px;padding:16px 18px}
-.fig b{display:block;font-size:28px;font-weight:800;line-height:1.2}
+.fig b{display:block;font-size:28px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}.fig b.long{font-size:17px!important}
 .fig.main{background:var(--g);color:#fff}.fig.main .mut{color:#fff}
 .dr{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr)) auto}
 .dr small,.wr small{display:block;color:var(--mut);font-size:13px}
@@ -260,7 +260,7 @@ dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
 .tb div:first-child{display:flex;justify-content:space-between;gap:10px}
 </style>
 <section id="statistika" data-view hidden>
- <div class="top"><h1>Статистика</h1><select class="find" id="range" aria-label="Неча кун"><option value="7">Охирги 7 кун</option><option value="14">Охирги 14 кун</option><option value="30">Охирги 30 кун</option></select></div>
+ <div class="top"><h1>Статистика</h1><select class="find" id="range" aria-label="Неча кун"><option value="7">Охирги 7 кун</option><option value="14">Охирги 14 кун</option><option value="30">Охирги 30 кун</option></select><button class="btn bad" id="sclear" data-a="askclear">Тозалаш</button></div>
  <div class="figs" id="sfig"></div>
  <div class="card"><h2 id="best"></h2><p class="mut" id="avg"></p><div id="chart"></div></div>
  <div class="stats2"><div class="card" id="dayinfo"></div><div class="card" id="topg"></div></div>
@@ -324,6 +324,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const grp=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');
 const tg=n=>grp(n)+'\u00a0₸';
+const MAX=1e9,BIG='Кўпи билан 1 000 000 000 (1 миллиард) ёзиш мумкин';
 const r3=n=>Math.round(n*1000)/1000;
 const qn=n=>String(r3(n)).replace('.',',');
 const parse=s=>{const n=parseFloat(String(s).replace(/[\s\u00a0]/g,'').replace(',','.'));return Number.isFinite(n)?n:0};
@@ -382,6 +383,8 @@ const live=()=>db.sales.filter(s=>!s.void);
 const paid=s=>s.pays.reduce((a,x)=>a+x.sum,0);
 const left=s=>s.pay==='debt'&&!s.void?Math.max(0,s.total-paid(s)):0;
 const dig=s=>String(s).replace(/\D/g,'').slice(-10);
+function back(s){for(const x of s.items){const p=prod(x.pid);if(p)p.stock=Math.min(MAX,r3(p.stock+x.qty))}}
+function dropSales(keep){db.sales=db.sales.filter(keep);if(!db.sales.length)db.nextNo=1;save()}
 function people(){
  const m=new Map();
  for(const s of live())if(s.pay==='debt'){
@@ -459,7 +462,7 @@ function confirmPay(){
 }
 
 /* ---------- чеклар ---------- */
-const chekHtml=s=>`<h2>Чек №${s.no}</h2><p class="mut">Дукен, ${dt(s.at)}</p>${s.void?'<p class="red"><b>Бекор қилинган</b></p>':''}<div class="dash"></div>${itemRows(s.items)}<div class="dash"></div>${s.disc?`<div class="kv red"><span>Скидка ${qn(s.disc)}%</span><span>−${tg(s.sub-s.total)}</span></div>`:''}<div class="kv b"><span>Жами</span><span>${tg(s.total)}</span></div><div class="kv"><span>Тўлов</span><b class="tag ${s.pay}">${PAY[s.pay]}</b></div><div class="kv"><span>Ким олган</span><span>${esc(s.name||'Исми ёзилмаган')}${s.phone?'<br>'+esc(s.phone):''}</span></div>${s.pay==='debt'&&!s.void?`<div class="kv"><span>Берган</span><span>${tg(paid(s))}</span></div><div class="kv ${left(s)?'red':''}"><b>Қолган долг</b><b>${tg(left(s))}</b></div>`:''}${s.void?'':`<div class="acts"><button class="btn bad" data-a="askvoid" data-id="${esc(s.id)}">Чекни бекор қилиш</button></div>`}`;
+const chekHtml=s=>`<h2>Чек №${s.no}</h2><p class="mut">Дукен, ${dt(s.at)}</p>${s.void?'<p class="red"><b>Бекор қилинган</b></p>':''}<div class="dash"></div>${itemRows(s.items)}<div class="dash"></div>${s.disc?`<div class="kv red"><span>Скидка ${qn(s.disc)}%</span><span>−${tg(s.sub-s.total)}</span></div>`:''}<div class="kv b"><span>Жами</span><span>${tg(s.total)}</span></div><div class="kv"><span>Тўлов</span><b class="tag ${s.pay}">${PAY[s.pay]}</b></div><div class="kv"><span>Ким олган</span><span>${esc(s.name||'Исми ёзилмаган')}${s.phone?'<br>'+esc(s.phone):''}</span></div>${s.pay==='debt'&&!s.void?`<div class="kv"><span>Берган</span><span>${tg(paid(s))}</span></div><div class="kv ${left(s)?'red':''}"><b>Қолган долг</b><b>${tg(left(s))}</b></div>`:''}<div class="acts">${s.void?'':`<button class="btn alt" data-a="askvoid" data-id="${esc(s.id)}">Чекни бекор қилиш</button>`}<button class="btn bad" data-a="askdelchek" data-id="${esc(s.id)}">Чекни ўчириш</button></div>`;
 function cheks(){
  const q=$('cq').value.trim().toLowerCase().replace('№','');
  const l=[...db.sales].sort((a,b)=>b.no-a.no).filter(s=>!q||String(s.no)===q||s.name.toLowerCase().includes(q));
@@ -495,17 +498,18 @@ function stock(){
 }
 function income(id){
  const p=prod(id);if(!p)return;
- show(`<form data-f="income" data-id="${esc(id)}"><h2>${esc(p.n)}</h2><p>Ҳозир складда ${qn(p.stock)} ${p.unit}</p><div class="f" style="margin-top:12px"><label>Қанча келди, ${p.unit}<input name="q" inputmode="decimal" required autofocus autocomplete="off"></label><label>Сотиш нархи, ₸<input name="price" inputmode="numeric" value="${p.price}" required autocomplete="off"></label></div><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn alt" data-a="close">Орқага</button><button class="btn">Складга қўшиш</button></div></form>`);
+ show(`<form data-f="income" data-id="${esc(id)}"><h2>${esc(p.n)}</h2><p>Ҳозир складда ${qn(p.stock)} ${p.unit}</p><div class="f" style="margin-top:12px"><label>Қанча келди, ${p.unit}<input data-max name="q" inputmode="decimal" required autofocus autocomplete="off"></label><label>Сотиш нархи, ₸<input data-max name="price" inputmode="numeric" value="${p.price}" required autocomplete="off"></label></div><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn alt" data-a="close">Орқага</button><button class="btn">Складга қўшиш</button></div></form>`);
 }
 function edit(id){
  const p=prod(id)||{n:'',cat:'Бошқа',price:'',unit:'дона',stock:'',min:5};
  const o=(l,v)=>l.map(x=>`<option value="${x}" ${x===v?'selected':''}>${x}</option>`).join('');
- show(`<form data-f="edit" data-id="${esc(id||'')}"><h2>${id?'Товарни ўзгартириш':'Янги товар'}</h2><div class="f"><label>Номи<input name="n" value="${esc(p.n)}" required maxlength="80" autocomplete="off"></label><label>Нархи, ₸<input name="price" inputmode="numeric" value="${p.price}" required autocomplete="off"></label><label>Складда қанча бор<input name="stock" inputmode="decimal" value="${p.stock}" required autocomplete="off"></label><label>Ўлчови<select name="unit">${o(['дона','кг'],p.unit)}</select></label><label>Тури<select name="cat">${o(CATS,p.cat)}</select></label><label>Шунча қолса, қизилда кўрсатилсин<input name="min" inputmode="decimal" value="${p.min}" autocomplete="off"></label></div><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn alt" data-a="close">Орқага</button><button class="btn">Сақлаш</button>${id?`<button type="button" class="btn bad" data-a="askdel" data-id="${esc(id)}">Ўчириш</button>`:''}</div></form>`);
+ show(`<form data-f="edit" data-id="${esc(id||'')}"><h2>${id?'Товарни ўзгартириш':'Янги товар'}</h2><div class="f"><label>Номи<input name="n" value="${esc(p.n)}" required maxlength="80" autocomplete="off"></label><label>Нархи, ₸<input data-max name="price" inputmode="numeric" value="${p.price}" required autocomplete="off"></label><label>Складда қанча бор<input data-max name="stock" inputmode="decimal" value="${p.stock}" required autocomplete="off"></label><label>Ўлчови<select name="unit">${o(['дона','кг'],p.unit)}</select></label><label>Тури<select name="cat">${o(CATS,p.cat)}</select></label><label>Шунча қолса, қизилда кўрсатилсин<input data-max name="min" inputmode="decimal" value="${p.min}" autocomplete="off"></label></div><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn alt" data-a="close">Орқага</button><button class="btn">Сақлаш</button>${id?`<button type="button" class="btn bad" data-a="askdel" data-id="${esc(id)}">Ўчириш</button>`:''}</div></form>`);
 }
 /* ---------- статистика ---------- */
 function stats(){
+ $('sclear').hidden=!db.sales.length;
  const L=live(),tot=L.reduce((a,s)=>a+s.total,0),owe=L.reduce((a,s)=>a+left(s),0),st=db.products.reduce((a,p)=>a+p.price*p.stock,0);
- $('sfig').innerHTML=[['Жами савдо',tot,1],['Олинган пул',tot-owe],['Одамлар бериши керак',owe],['Складдаги товар',st]].map(f=>`<div class="fig ${f[2]?'main':''}"><span class="mut">${f[0]}</span><b>${tg(f[1])}</b></div>`).join('');
+ $('sfig').innerHTML=[['Жами савдо',tot,1],['Олинган пул',tot-owe],['Одамлар бериши керак',owe],['Складдаги товар',st]].map(f=>`<div class="fig ${f[2]?'main':''}"><span class="mut">${f[0]}</span>${tg(f[1]).length>14?`<b class="long">${tg(f[1]).replace(/\u00a0(?=\d)/g,' ')}</b>`:`<b>${tg(f[1])}</b>`}</div>`).join('');
  const n=+$('range').value,days=[],t0=new Date();t0.setHours(12,0,0,0);
  for(let i=n-1;i>=0;i--){const d=new Date(t0);d.setDate(d.getDate()-i);days.push({k:dk(d),d,sum:0,l:[]})}
  const by=new Map(days.map(d=>[d.k,d]));
@@ -738,8 +742,12 @@ const A={
  pay:openPay,confirm:confirmPay,close(){$('dlg').close()},
  chek(id){sel=id;cheks();if(matchMedia('(max-width:760px)').matches)show(chekHtml(db.sales.find(s=>s.id===id))+'<div class="acts"><button class="btn" data-a="close">Ёпиш</button></div>')},
  seechek(id){$('toast').hidden=true;$('cq').value='';go('cheklar');A.chek(id)},
+ askdelchek(id){const s=db.sales.find(x=>x.id===id);if(s)ask(`Чек №${s.no} ўчирилсинми?`,s.void?'Чек рўйхатдан бутунлай ўчади. Қайтариб бўлмайди.':'Чек рўйхатдан, долгдан ва статистикадан ўчади. Товарлар складга қайтади. Қайтариб бўлмайди.','delchek',id,'Ўчириш')},
+ delchek(id){fresh();const s=db.sales.find(x=>x.id===id);if(s){if(!s.void)back(s);dropSales(x=>x.id!==id)}$('dlg').close();render()},
+ askclear(){const owe=live().reduce((a,s)=>a+left(s),0);show(`<h2>Статистика тозалансинми?</h2><p>Ҳамма чеклар ўчади ва статистика 0 бўлади. Товарлар ва склад ўзгармайди. Қайтариб бўлмайди.</p>${owe?`<p class="red" style="margin-top:10px"><b>Одамларда ${tg(owe)} долг бор.</b></p>`:''}<div class="acts" style="flex-direction:column">${owe?'<button class="btn" data-a="clearstats" data-id="keep">Тозалаш, долглар қолсин</button>':''}<button class="btn bad" data-a="clearstats">${owe?'Долглар билан ҳаммасини ўчириш':'Ҳа, тозалансин'}</button><button class="btn alt" data-a="close">Йўқ, қолсин</button></div>`)},
+ clearstats(id){fresh();dropSales(s=>id==='keep'&&left(s)>0);$('dlg').close();render();toast('Статистика тозаланди')},
  askvoid(id){const s=db.sales.find(x=>x.id===id);ask(`Чек №${s.no} бекор қилинсинми?`,'Товарлар складга қайтади. Чек долг ва статистикадан чиқади.','void',id,'Бекор қилиш')},
- void(id){fresh();const s=db.sales.find(x=>x.id===id);if(s&&!s.void){s.void=true;for(const x of s.items){const p=prod(x.pid);if(p)p.stock=r3(p.stock+x.qty)}save()}$('dlg').close();render()},
+ void(id){fresh();const s=db.sales.find(x=>x.id===id);if(s&&!s.void){s.void=true;back(s);save()}$('dlg').close();render()},
  person,repay,income,edit,newprod(){edit('');const i=$('dlg').querySelector('[name=n]');i.value=$({kassa:'q',sklad:'sq'}[view]||'q').value.trim();i.focus()},
  askdel(id){if(prod(id))ask('Товар ўчирилсинми?',esc(prod(id).n)+' кассадан ва складдан ўчади. Эски чекларда қолади.','del',id,'Ўчириш')},
  del(id){fresh();db.products=db.products.filter(p=>p.id!==id);cart=cart.filter(c=>c.id!==id);saveCart();save();$('dlg').close();render()},
@@ -772,16 +780,20 @@ addEventListener('submit',e=>{
   for(const x of p.sales.sort((a,b)=>a.at-b.at)){const k=Math.min(s,left(x));if(k>0){x.pays.push({at:now,sum:k,how:v.how});s-=k}}
   save();toast(`${p.name} ${tg(sum)} берди`);
  }else if(f.dataset.f==='income'){
-  const p=prod(id);let q=parse(v.q);if(p?.unit!=='кг')q=Math.round(q);const pr=Math.round(parse(v.price));if(!p||q<=0)return bad('Сонини ёзинг');if(pr<=0)return bad('Нархини ёзинг');p.price=pr;
+  const p=prod(id);let q=parse(v.q);if(p?.unit!=='кг')q=Math.round(q);const pr=Math.round(parse(v.price));if(!p||q<=0)return bad('Сонини ёзинг');if(pr<=0)return bad('Нархини ёзинг');if(pr>MAX)return bad(BIG);if(p.stock+q>MAX)return bad('Складда жами 1 миллиарддан ошмасин');p.price=pr;
   p.stock=r3(p.stock+q);save();toast(`${p.n}: энди ${qn(p.stock)} ${p.unit}`);
  }else{
   const n=v.n.trim(),price=Math.round(parse(v.price));if(!n)return bad('Номини ёзинг');if(price<=0)return bad('Нархини ёзинг');
   const st=Math.max(0,parse(v.stock)),o={n,price,unit:v.unit,cat:v.cat,stock:v.unit==='кг'?r3(st):Math.round(st),min:Math.max(0,parse(v.min))};
+  if(Math.max(o.price,o.stock,o.min)>MAX)return bad(BIG);
   const p=prod(id);if(p)Object.assign(p,o);else db.products.unshift({id:uid(),...o});save();toast(`${n} сақланди`);
  }
  $('dlg').close();render();
 });
+/* 1 миллиарддан катта сон ёзилмайди: охирги тўғри қиймат қайтади */
+addEventListener('beforeinput',e=>{const t=e.target;if(t.dataset?.max!==undefined&&parse(t.value)<=MAX)t.dataset.ok=t.value},true);
 addEventListener('input',e=>{
+ const t=e.target;if(t.dataset.max!==undefined){const er=t.form.querySelector('.err'),over=parse(t.value)>MAX;if(over)t.value=t.dataset.ok??'';er.textContent=over?BIG:''}
  const f={q:goods,cq:cheks,dq:debts,sq:stock,disc:sums}[e.target.id];if(f)f();
  if(e.target.id==='cname'){const p=people().find(x=>x.name===e.target.value);if(p&&!$('cphone').value)$('cphone').value=p.phone}
 });
@@ -832,6 +844,11 @@ Excel файл тайёр=Файл Excel готов
 Chrome'нинг тепасидаги ⋮ белгисини босинг.=Нажмите значок ⋮ вверху Chrome.|«Добавить на главный экран» ёки «Установить приложение»ни танланг.=Выберите «Добавить на главный экран» или «Установить приложение».|«Установить»ни босинг.=Нажмите «Установить».
 Сайт Telegram ёки WhatsApp ичида очилган бўлса, аввал уни Chrome'да очинг.=Если сайт открыт внутри Telegram или WhatsApp, сначала откройте его в Chrome.
 Телефонда шу манзилни очинг:=Откройте на телефоне этот адрес:|Ўша ерда ҳам «Телефонга юклаб олиш»ни босинг.=Там тоже нажмите «Скачать на телефон».
+Чекни ўчириш=Удалить чек|Чек №{} ўчирилсинми?=Удалить чек №{}?|Чек рўйхатдан бутунлай ўчади. Қайтариб бўлмайди.=Чек полностью исчезнет из списка. Вернуть нельзя.
+Чек рўйхатдан, долгдан ва статистикадан ўчади. Товарлар складга қайтади. Қайтариб бўлмайди.=Чек исчезнет из списка, долгов и статистики. Товары вернутся на склад. Вернуть чек нельзя.
+Статистика тозалансинми?=Очистить статистику?|Ҳамма чеклар ўчади ва статистика 0 бўлади. Товарлар ва склад ўзгармайди. Қайтариб бўлмайди.=Все чеки удалятся, и статистика станет 0. Товары и склад не изменятся. Вернуть нельзя.
+Одамларда {} долг бор.=Люди должны вам {}.|Тозалаш, долглар қолсин=Очистить, но долги оставить|Долглар билан ҳаммасини ўчириш=Удалить всё вместе с долгами|Ҳа, тозалансин=Да, очистить|Статистика тозаланди=Статистика очищена
+Кўпи билан 1 000 000 000 (1 миллиард) ёзиш мумкин=Можно ввести не больше 1 000 000 000 (1 миллиард)|Складда жами 1 миллиарддан ошмасин=На складе всего не больше 1 миллиарда
 Тозалаш=Очистить|Ёпиш=Закрыть|Орқага=Назад|Сақлаш=Сохранить|Ўчириш=Удалить
 Тўлов тури=Способ оплаты|Тўлов=Оплата
 Харидор исми (шарт эмас)=Имя покупателя (необязательно)|Кимга беряпмиз (исми)=Кому даём в долг (имя)
