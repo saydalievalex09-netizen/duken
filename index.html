@@ -115,6 +115,10 @@ dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
 #goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
 #goods .empty{grid-column:1/-1;text-align:center}
 .good{background:#fff;border-radius:14px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:3px;position:relative}
+.gw{position:relative;display:grid}.gw .good{width:100%}
+.del{position:absolute;top:4px;left:4px;z-index:3;width:42px;height:42px;border-radius:11px;background:#fff;color:var(--red);display:grid;place-items:center;transition:background .14s,color .14s}
+.del svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.del:active{background:var(--red);color:#fff}@media(hover:hover){.del:hover{background:var(--red);color:#fff}}
 .good[aria-disabled=true]{opacity:.55}
 .good .nm{font-weight:500;line-height:1.25;flex:1}
 .good b{font-size:19px;font-weight:800}
@@ -382,7 +386,7 @@ function goods(){
  const q=$('q').value.trim().toLowerCase();
  const l=db.products.filter(p=>(!cat||p.cat===cat)&&(p.n+' '+(RU[p.n]||'')).toLowerCase().includes(q));
  $('goods').innerHTML=l.map(p=>{const c=cart.find(x=>x.id===p.id);
-  return`<button class="good pick" data-a="add" data-id="${esc(p.id)}" aria-disabled="${p.stock<=0}"><span class="art"><svg viewBox="0 0 48 48" aria-hidden="true">${ART[p.cat]}</svg></span><span class="nm">${esc(p.n)}</span><b class="num">${tg(p.price)}</b><span class="mut ${p.stock<=p.min?'red':''}">${p.stock>0?qn(p.stock)+' '+p.unit+' бор':'Тугаган'}</span>${c?`<span class="cnt">${qn(c.q)}</span>`:''}</button>`}).join('')||'<div class="empty"><p>'+(db.products.length?'Бундай товар йўқ':'Ҳали товар йўқ. Биринчисини қўшинг')+'</p><button class="btn" style="margin-top:12px" data-a="newprod">Товар қўшиш</button></div>';
+  return`<div class="gw"><button class="good pick" data-a="add" data-id="${esc(p.id)}" aria-disabled="${p.stock<=0}"><span class="art"><svg viewBox="0 0 48 48" aria-hidden="true">${ART[p.cat]}</svg></span><span class="nm">${esc(p.n)}</span><b class="num">${tg(p.price)}</b><span class="mut ${p.stock<=p.min?'red':''}">${p.stock>0?qn(p.stock)+' '+p.unit+' бор':'Тугаган'}</span>${c?`<span class="cnt">${qn(c.q)}</span>`:''}</button><button class="del" data-a="askdel" data-id="${esc(p.id)}" aria-label="Товарни ўчириш" title="Товарни ўчириш"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div>`}).join('')||'<div class="empty"><p>'+(db.products.length?'Бундай товар йўқ':'Ҳали товар йўқ. Биринчисини қўшинг')+'</p><button class="btn" style="margin-top:12px" data-a="newprod">Товар қўшиш</button></div>';
 }
 function sums(){
  const c=calc();
@@ -464,7 +468,7 @@ function repay(k){
 /* ---------- склад ---------- */
 function stock(){
  const q=$('sq').value.trim().toLowerCase();
- $('slist').innerHTML=db.products.filter(p=>(p.n+' '+(RU[p.n]||'')).toLowerCase().includes(q)).map(p=>`<div class="row wr pick"><button class="nmb" style="background:none;text-align:left;padding:0;min-height:44px" data-a="edit" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><br><span class="mut">${p.cat}</span></button><span class="num"><small>Бор</small><b class="${p.stock<=p.min?'red':''}">${qn(p.stock)} ${p.unit}</b></span><span class="num"><small>Нархи</small>${tg(p.price)}</span><span class="ra"><button class="btn alt" data-a="edit" data-id="${esc(p.id)}">Ўзгартириш</button><button class="btn" data-a="income" data-id="${esc(p.id)}">Приход</button></span></div>`).join('')||'<div class="empty"><p>'+(db.products.length?'Товар топилмади':'Ҳали товар йўқ. Биринчисини қўшинг')+'</p></div>';
+ $('slist').innerHTML=db.products.filter(p=>(p.n+' '+(RU[p.n]||'')).toLowerCase().includes(q)).map(p=>`<div class="row wr pick"><button class="nmb" style="background:none;text-align:left;padding:0;min-height:44px" data-a="edit" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><br><span class="mut">${p.cat}</span></button><span class="num"><small>Бор</small><b class="${p.stock<=p.min?'red':''}">${qn(p.stock)} ${p.unit}</b></span><span class="num"><small>Нархи</small>${tg(p.price)}</span><span class="ra"><button class="btn alt" data-a="edit" data-id="${esc(p.id)}">Ўзгартириш</button><button class="btn" data-a="income" data-id="${esc(p.id)}">Приход</button><button class="btn bad" data-a="askdel" data-id="${esc(p.id)}">Ўчириш</button></span></div>`).join('')||'<div class="empty"><p>'+(db.products.length?'Товар топилмади':'Ҳали товар йўқ. Биринчисини қўшинг')+'</p></div>';
  const lo=db.products.filter(p=>p.stock<=p.min).sort((a,b)=>a.stock-b.stock);
  $('low').hidden=!lo.length;
  $('sksplit').style.gridTemplateColumns=lo.length?'':'minmax(0,1fr)';
@@ -701,7 +705,7 @@ const A={
  askvoid(id){const s=db.sales.find(x=>x.id===id);ask(`Чек №${s.no} бекор қилинсинми?`,'Товарлар складга қайтади. Чек долг ва статистикадан чиқади.','void',id,'Бекор қилиш')},
  void(id){fresh();const s=db.sales.find(x=>x.id===id);if(s&&!s.void){s.void=true;for(const x of s.items){const p=prod(x.pid);if(p)p.stock=r3(p.stock+x.qty)}save()}$('dlg').close();render()},
  person,repay,income,edit,newprod(){edit('');const i=$('dlg').querySelector('[name=n]');i.value=$({kassa:'q',sklad:'sq'}[view]||'q').value.trim();i.focus()},
- askdel(id){ask('Товар ўчирилсинми?',esc(prod(id).n)+' кассадан ва складдан ўчади. Эски чекларда қолади.','del',id,'Ўчириш')},
+ askdel(id){if(prod(id))ask('Товар ўчирилсинми?',esc(prod(id).n)+' кассадан ва складдан ўчади. Эски чекларда қолади.','del',id,'Ўчириш')},
  del(id){fresh();db.products=db.products.filter(p=>p.id!==id);cart=cart.filter(c=>c.id!==id);saveCart();save();$('dlg').close();render()},
  day(id){selDay=id;stats()},settings,excel,sheets,
  gnow(){push().then(()=>{if(!gs.err)toast('Жадвалга юборилди')})},goff(){gs={key:gs.key,dev:gs.dev};gsave();sheets()},
@@ -820,7 +824,7 @@ Excel файл тайёр=Файл Excel готов
 Маълумот фақат шу қурилманинг браузерида сақланади. Ҳар куни нусха олиб қўйинг.=Данные хранятся только в браузере этого устройства. Делайте копию каждый день.
 Нусха олиш (файл)=Сделать копию (файл)|Нусхадан тиклаш=Восстановить из копии|Ҳаммасини ўчириш=Удалить всё
 Чек №{} бекор қилинсинми?=Отменить чек №{}?|Товарлар складга қайтади. Чек долг ва статистикадан чиқади.=Товары вернутся на склад. Чек уйдёт из долгов и статистики.|Бекор қилиш=Отменить чек|Йўқ, қолсин=Нет, оставить
-Товар ўчирилсинми?=Удалить товар?|{} кассадан ва складдан ўчади. Эски чекларда қолади.={} исчезнет из кассы и склада. В старых чеках останется.
+Товарни ўчириш=Удалить товар|Товар ўчирилсинми?=Удалить товар?|{} кассадан ва складдан ўчади. Эски чекларда қолади.={} исчезнет из кассы и склада. В старых чеках останется.
 Намуна чеклар ўчирилсинми?=Удалить примеры чеков?|Намуна чеклар ва долглар ўчади. Ўзингиз киритган чеклар, товарлар ва склад қолади.=Удалятся примеры чеков и долгов. Ваши чеки, товары и склад останутся.
 Ҳаммаси ўчирилсинми?=Удалить всё?|Ҳамма товар, чек ва долг ўчади. Қайтариб бўлмайди. Аввал нусха олинг.=Удалятся все товары, чеки и долги. Вернуть нельзя. Сначала сделайте копию.
 Нусха тикланди=Копия восстановлена|Бу файл Дукен нусхаси эмас. Ҳеч нарса ўзгармади.=Это не файл копии Дукен. Ничего не изменилось.
