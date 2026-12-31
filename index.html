@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Дукен касса</title>
 <meta name="description" content="Дукен: касса, чеклар, долг, склад ва статистика.">
+<meta name="theme-color" content="#0a3d27">
+<meta name="apple-mobile-web-app-title" content="Дукен">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;800&display=swap" rel="stylesheet">
@@ -65,6 +70,10 @@ main{margin-left:var(--nav);padding:24px;max-width:1500px}
 #topline{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}
 #topline #note{flex:1 1 300px;margin:0;order:-1}
 #lang{display:flex;gap:4px;background:#fff;border-radius:12px;padding:4px;}
+#app{display:flex;align-items:center;justify-content:center;gap:8px}
+.dl{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#lform .alt{display:flex;align-items:center;justify-content:center;gap:8px}
+@media(max-width:760px){#app{flex:1 0 100%;order:-2}}
 #xl{margin-left:auto;display:flex;align-items:center;gap:8px}
 #dot{width:12px;height:12px;border-radius:50%;background:#7dffb0;border:2px solid #fff}#dot.bad{background:#ff4b3e}
 dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
@@ -75,7 +84,7 @@ dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
 @media(max-width:760px){#topline #note{order:1;flex-basis:100%}}
 /* кириш ойнаси */
 #login{display:none}
-.lock body>:not(#login){display:none!important}
+.lock body>:not(#login):not(dialog){display:none!important}
 .lock #login{display:grid;place-items:center;min-height:100%;padding:20px;background:var(--dark)}
 #lform{width:100%;max-width:370px;display:grid;gap:14px;padding:28px 24px}
 #lform .logo{font-size:32px;font-weight:800;line-height:1;color:var(--g);margin-bottom:4px}
@@ -91,6 +100,7 @@ dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
  <label class="eye"><input type="checkbox" id="eye"><span>Паролни кўрсатиш</span></label>
  <p class="err" role="alert"></p>
  <button class="btn wide">Кириш</button>
+ <button type="button" class="btn alt wide" data-a="install"><svg class="dl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span>Телефонга юклаб олиш</span></button>
 </form></section>
 <nav aria-label="Меню">
  <div class="logo">Дукен</div>
@@ -103,7 +113,7 @@ dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
 </nav>
 <main>
 <div id="warn" role="alert" hidden></div>
-<div id="topline"><button class="btn" id="xl" data-a="sheets"><i id="dot" hidden></i><span>Excel</span></button><div id="lang" role="group" aria-label="Тил / Язык"><button data-lang="uz">Ўзбекча</button><button data-lang="ru">Русский</button></div>
+<div id="topline"><button class="btn" id="app" data-a="install"><svg class="dl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span>Телефонга юклаб олиш</span></button><button class="btn" id="xl" data-a="sheets"><i id="dot" hidden></i><span>Excel</span></button><div id="lang" role="group" aria-label="Тил / Язык"><button data-lang="uz">Ўзбекча</button><button data-lang="ru">Русский</button></div>
 <div id="note" hidden><span>Чеклар, долглар, нархлар ва склад сонлари намуна.</span><button data-a="cleardemo">Намуна чекларни ўчириш</button></div></div>
 
 <!-- КАССА -->
@@ -290,9 +300,20 @@ dialog .paper{padding:0;-webkit-mask:none;mask:none}
  #chek.open{display:block}#closechek{display:inline-block}
  #bar{display:block;position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:15;min-height:54px;font-size:17px;box-shadow:0 6px 20px #0a3d2766}
  #toast{bottom:140px}
- .wr{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}.wr .ra .btn{flex:1}
+ .wr{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}.wr .ra .btn{flex:1 1 auto;padding:9px 8px}
  .fig b{font-size:22px}.figs{grid-template-columns:1fr 1fr}.fig{padding:12px}
  #chart{height:240px}
+}
+/* телефондаги кўриниш: дўкон пештоқи ва товар расмлари */
+@media(max-width:760px){
+ :root{--mut:#45544b;--goods:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='248' viewBox='0 0 260 248'%3E%3Cg fill='%231d9a5a' fill-opacity='.17'%3E%3Cg transform='translate(14 10) rotate(-12 27.6 27.6) scale(1.15)'%3E%3Cpath d='M6 22c0-8 8-12 18-12s18 4 18 12c0 3-2 5-4 5v11H10V27c-2 0-4-2-4-5z'/%3E%3C/g%3E%3Cg transform='translate(112 2) rotate(10 22.8 22.8) scale(0.95)'%3E%3Cpath d='M24 14c-3-3-16-4-16 10 0 11 8 20 12 20 2 0 2-1 4-1s2 1 4 1c4 0 12-9 12-20 0-14-13-13-16-10zM24 12c0-5 3-9 9-9 0 6-4 9-9 9z'/%3E%3C/g%3E%3Cg transform='translate(196 22) rotate(8 26.4 26.4) scale(1.1)'%3E%3Cpath d='M16 5h16v6l5 8v24H11V19l5-8zM16 25v10h16V25z' fill-rule='evenodd'/%3E%3C/g%3E%3Cg transform='translate(66 84) rotate(-18 20.4 20.4) scale(0.85)'%3E%3Cpath d='M15 16h18v16H15zM13 24L3 15v18zM35 24l10-9v18z'/%3E%3C/g%3E%3Cg transform='translate(150 92) rotate(-6 28.8 28.8) scale(1.2)'%3E%3Cpath d='M8 15h32l-3 29H11zM16 15a8 8 0 0 1 16 0h-4a4 4 0 0 0-8 0z'/%3E%3C/g%3E%3Cg transform='translate(8 150) rotate(6 25.2 25.2) scale(1.05)'%3E%3Cpath d='M13 5h22l-3 8c6 5 8 12 8 20 0 7-3 10-6 10H14c-3 0-6-3-6-10 0-8 2-15 8-20z'/%3E%3C/g%3E%3Cg transform='translate(88 164) rotate(14 27.6 27.6) scale(1.15)'%3E%3Cpath d='M20 3h8v8c0 4 6 6 6 13v19a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V24c0-7 6-9 6-13zM14 27v9h20v-9z' fill-rule='evenodd'/%3E%3C/g%3E%3Cg transform='translate(188 176) rotate(-10 24 24) scale(1)'%3E%3Cpath d='M19 4h12v5h6v5h-9v4c5 2 7 6 7 11v15H13V29c0-5 2-9 7-11v-9h-1z'/%3E%3C/g%3E%3Ccircle cx='90' cy='60' r='4'/%3E%3Ccircle cx='176' cy='78' r='3'/%3E%3Ccircle cx='30' cy='96' r='3'/%3E%3Ccircle cx='130' cy='150' r='3.5'/%3E%3Ccircle cx='72' cy='146' r='3'/%3E%3Ccircle cx='172' cy='164' r='4'/%3E%3Ccircle cx='240' cy='120' r='3.5'/%3E%3Ccircle cx='66' cy='232' r='3.5'/%3E%3Ccircle cx='164' cy='232' r='3'/%3E%3Ccircle cx='250' cy='8' r='3'/%3E%3C/g%3E%3C/svg%3E");--awn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34'%3E%3Cpath d='M0 0h30v19a15 15 0 0 1-30 0z' fill='%23fff'/%3E%3Cpath d='M30 0h30v19a15 15 0 0 1-30 0z' fill='%231fa562'/%3E%3Cpath d='M0 0h60v5H0z' fill='%23000' fill-opacity='.13'/%3E%3C/svg%3E")}
+ body{background:#e4f3e9 var(--goods) 50% 0/260px auto}
+ main{padding-top:0}
+ main::before{content:'Дукен';display:block;box-sizing:border-box;height:82px;margin:0 -14px 14px;padding-top:10px;text-align:center;color:#fff;font-size:24px;font-weight:800;line-height:30px;background:var(--awn) 0 100%/60px 34px round no-repeat,linear-gradient(var(--dark) 49px,#0000 49px);filter:drop-shadow(0 4px 5px #0a3d2738)}
+ .empty{background:#fff;border-radius:16px}
+ .lock #login{background:var(--dark) var(--goods) 50% 50%/260px auto}
+ #lform{position:relative;padding-top:58px;box-shadow:0 18px 50px #0006}
+ #lform::before{content:'';position:absolute;top:-10px;left:50%;width:calc(100% + 24px);max-width:360px;height:48px;transform:translateX(-50%);background:var(--awn) 0 100%/60px 34px round no-repeat,linear-gradient(#1fa562 15px,#0000 15px);border-radius:12px 12px 0 0;filter:drop-shadow(0 4px 4px #0a3d2740)}
 }
 </style>
 <dialog id="dlg"></dialog>
@@ -678,6 +699,23 @@ async function login(f){
  f.reset();f.pass.type='password';document.documentElement.classList.remove('lock');render();scrollTo(0,0);
 }
 function lock(){if($('dlg').open)$('dlg').close();document.documentElement.classList.add('lock');$('lform').user.focus()}
+/* ---------- телефонга иловадек ўрнатиш ---------- */
+let inst=null;
+const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||/Macintosh/.test(UA)&&navigator.maxTouchPoints>1,ANDROID=/Android/.test(UA);
+const noInstall=()=>document.querySelectorAll('[data-a=install]').forEach(b=>b.hidden=true);
+if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)noInstall();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e});
+addEventListener('appinstalled',()=>{inst=null;noInstall();if($('dlg').open)$('dlg').close()});
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+async function setup(){if(!inst)return false;const e=inst;inst=null;try{await e.prompt()}catch{return false}return true}
+async function install(){
+ if(ANDROID&&await setup())return;
+ const ol=(...l)=>'<ol>'+l.map(x=>`<li>${x}</li>`).join('')+'</ol>',note=t=>`<p class="mut">${t}</p>`;
+ show('<h2>Телефонга юклаб олиш</h2>'+(IOS?ol('Экрандаги «Поделиться» белгисини босинг.','«На экран „Домой“»ни танланг.','«Добавить»ни босинг.')+note('Сайт Telegram ёки WhatsApp ичида очилган бўлса, аввал уни Safari\'да очинг.')
+  :ANDROID?ol('Chrome\'нинг тепасидаги ⋮ белгисини босинг.','«Добавить на главный экран» ёки «Установить приложение»ни танланг.','«Установить»ни босинг.')+note('Сайт Telegram ёки WhatsApp ичида очилган бўлса, аввал уни Chrome\'да очинг.')
+  :ol('Телефонда шу манзилни очинг:','Ўша ерда ҳам «Телефонга юклаб олиш»ни босинг.').replace('очинг:</li>',`очинг:<br><b>${esc(location.host+location.pathname)}</b></li>`))
+  +`<div class="acts">${inst&&!IOS&&!ANDROID?'<button class="btn alt" data-a="setup">Компьютерга ўрнатиш</button>':''}<button class="btn" data-a="close">Тушунарли</button></div>`);
+}
 /* ---------- умумий ---------- */
 function show(h){const d=$('dlg');d.innerHTML=h;if(!d.open)d.showModal();d.scrollTop=0}
 function ask(t,txt,a,id,yes){show(`<h2>${t}</h2><p>${txt}</p><div class="acts"><button class="btn alt" data-a="close">Йўқ, қолсин</button><button class="btn bad" data-a="${a}" data-id="${esc(id||'')}">${yes}</button></div>`)}
@@ -716,6 +754,7 @@ const A={
  wipe(){broken=false;warn('');db=empty();save();resetCart();$('dlg').close();render()},
  backup(){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.href=u;a.download='duken-'+dk(Date.now())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)},
  restore(){$('file').click()},
+ install,async setup(){$('dlg').close();await setup()},
  logout(){try{localStorage.removeItem(IN)}catch{}lock()}
 };
 addEventListener('click',e=>{
@@ -789,6 +828,12 @@ Excel файл тайёр=Файл Excel готов
 Чек номери ёки исм=Номер чека или имя|Исм ёки номер ёзинг=Введите имя или номер
 Кириш=Войти|Логин=Логин|Парол=Пароль|Паролни кўрсатиш=Показать пароль|Текшириляпти=Проверяем|Логин ёки парол нотўғри=Неверный логин или пароль|Сайтдан чиқиш=Выйти с сайта
 Бу браузерда кириб бўлмади. Сайтни https ҳавола билан Chrome ёки Safari'да очинг=В этом браузере войти не получилось. Откройте сайт по https-ссылке в Chrome или Safari
+Телефонга юклаб олиш=Скачать на телефон|Компьютерга ўрнатиш=Установить на компьютер|Тушунарли=Понятно
+Экрандаги «Поделиться» белгисини босинг.=Нажмите значок «Поделиться» на экране.|«На экран „Домой“»ни танланг.=Выберите «На экран „Домой“».|«Добавить»ни босинг.=Нажмите «Добавить».
+Сайт Telegram ёки WhatsApp ичида очилган бўлса, аввал уни Safari'да очинг.=Если сайт открыт внутри Telegram или WhatsApp, сначала откройте его в Safari.
+Chrome'нинг тепасидаги ⋮ белгисини босинг.=Нажмите значок ⋮ вверху Chrome.|«Добавить на главный экран» ёки «Установить приложение»ни танланг.=Выберите «Добавить на главный экран» или «Установить приложение».|«Установить»ни босинг.=Нажмите «Установить».
+Сайт Telegram ёки WhatsApp ичида очилган бўлса, аввал уни Chrome'да очинг.=Если сайт открыт внутри Telegram или WhatsApp, сначала откройте его в Chrome.
+Телефонда шу манзилни очинг:=Откройте на телефоне этот адрес:|Ўша ерда ҳам «Телефонга юклаб олиш»ни босинг.=Там тоже нажмите «Скачать на телефон».
 Тозалаш=Очистить|Ёпиш=Закрыть|Орқага=Назад|Сақлаш=Сохранить|Ўчириш=Удалить
 Тўлов тури=Способ оплаты|Тўлов=Оплата
 Харидор исми (шарт эмас)=Имя покупателя (необязательно)|Кимга беряпмиз (исми)=Кому даём в долг (имя)
