@@ -92,6 +92,7 @@ dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
 #cats button{min-height:44px;padding:0 15px;border-radius:22px;background:#fff;font-weight:500}
 #cats button[aria-pressed=true]{background:var(--g);color:#fff}
 #goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+#goods .empty{grid-column:1/-1;text-align:center}
 .good{background:#fff;border-radius:14px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:3px;position:relative}
 .good[aria-disabled=true]{opacity:.55}
 .good .nm{font-weight:500;line-height:1.25;flex:1}
@@ -302,34 +303,10 @@ const ART={
 'Бошқа':'<path d="M8 15h32l-3 29H11zM16 15a8 8 0 0 1 16 0h-4a4 4 0 0 0-8 0z"/>'};
 const CATS=Object.keys(ART);
 
-function seed(){
- const P=[
- ['Оқ нон','Нон',180,'дона',42],['Тандир нон','Нон',200,'дона',28],['Батон','Нон',220,'дона',3],
- ['Сут 1 л','Сут',560,'дона',24],['Қатиқ 1 л','Сут',620,'дона',4],['Сариёғ 200 г','Сут',1450,'дона',15],['Тухум 10 та','Сут',850,'дона',22],['Пишлоқ','Сут',3900,'кг',6],
- ['Cola 1 л','Ичимлик',600,'дона',36],['Сув 1,5 л','Ичимлик',280,'дона',48],['Шарбат 1 л','Ичимлик',890,'дона',17],['Қора чой 250 г','Ичимлик',1650,'дона',2],
- ['Гуруч','Крупа',640,'кг',50],['Ун 5 кг','Крупа',1900,'дона',14],['Шакар','Крупа',520,'кг',40],['Макарон 400 г','Крупа',390,'дона',30],['Гречка','Крупа',480,'кг',25],['Кунгабоқар ёғи 1 л','Крупа',1050,'дона',19],['Туз 1 кг','Крупа',150,'дона',26],
- ['Картошка','Мева-сабзавот',260,'кг',80],['Пиёз','Мева-сабзавот',190,'кг',65],['Сабзи','Мева-сабзавот',240,'кг',4],['Помидор','Мева-сабзавот',950,'кг',18],['Олма','Мева-сабзавот',700,'кг',22],['Банан','Мева-сабзавот',990,'кг',12],
- ['Шоколад 90 г','Ширинлик',680,'дона',27],['Печенье','Ширинлик',1300,'кг',9],['Конфет','Ширинлик',2600,'кг',8],['Чипс','Ширинлик',650,'дона',20],
- ['Кир порошок 1 кг','Уй учун',1350,'дона',11],['Совун','Уй учун',350,'дона',33],['Идиш ювгич','Уй учун',790,'дона',5],['Туалет қоғози 4 та','Уй учун',720,'дона',16]];
- const products=P.map((p,i)=>({id:'p'+(i+1),n:p[0],cat:p[1],price:p[2],unit:p[3],stock:p[4],min:5}));
- const now=Date.now(),day=864e5;
- const at=(d,h,m)=>{const x=new Date(now-d*day);x.setHours(h,m,0,0);return Math.min(x.getTime(),now-(60-m)*1000)};
- const S=[
- [6,11,20,'cash','','',0,[[1,2],[4,2],[13,3]]],
- [5,18,5,'debt','Азиз','+7 700 555 01 01',0,[[14,2],[18,2],[15,5]],[[3,3000,'cash']]],
- [4,12,40,'kaspi','','',5,[[30,1],[33,2],[31,3]]],
- [3,19,15,'debt','Малика','+7 700 555 01 02',0,[[28,1],[6,2],[12,1]],[[1,2500,'kaspi']]],
- [2,17,30,'cash','Рустам','',10,[[8,2],[13,5],[20,6],[24,2],[28,1]]],
- [1,10,10,'debt','Бахром','+7 700 555 01 03',0,[[14,1],[7,2]],[]],
- [1,20,0,'kaspi','','',0,[[9,6],[29,2],[26,2]]],
- [0,9,35,'debt','Дилноза','+7 700 555 01 04',5,[[2,3],[4,2],[23,1.5]],[[0,1000,'cash']]]];
- const sales=S.map((s,i)=>{
-  const items=s[7].map(([n,q])=>{const p=products[n-1];return{pid:p.id,n:p.n,unit:p.unit,price:p.price,qty:q}});
-  const sub=Math.round(items.reduce((a,x)=>a+x.price*x.qty,0)),t=at(s[0],s[1],s[2]);
-  return{id:'d'+i,no:i+1,at:t,items,sub,disc:s[6],total:sub-Math.round(sub*s[6]/100),pay:s[3],name:s[4],phone:s[5],demo:true,
-   pays:(s[8]||[]).map(x=>({at:x[0]===s[0]?t:at(x[0],13,0),sum:x[1],how:x[2]}))}});
- return{products,sales,nextNo:sales.length+1};
-}
+/* сайт бўш бошланади: товар, нарх ва складни дўкончи ўзи киритади */
+const empty=()=>({products:[],sales:[],nextNo:1});
+/* эски нусхадаги намуна товарларга ҳеч ким тегмаган бўлса, улар ҳам олиб ташланади */
+const sample=o=>o.products.length===33&&o.products.every((p,i)=>p.id==='p'+(i+1))&&o.products.reduce((a,p)=>a+p.price*p.stock,0)===458230&&o.sales.every(s=>s.demo);
 function norm(o){
  if(!o||!Array.isArray(o.products)||!Array.isArray(o.sales))throw Error('format');
  const N=v=>Math.max(0,Number(v)||0),S=v=>String(v??'');
@@ -344,9 +321,9 @@ function warn(t){$('warn').textContent=t;$('warn').hidden=!t}
 function load(){
  let raw=null;
  try{raw=localStorage.getItem(KEY)}catch{warn('Бу ерда маълумот сақланмайди. Сайтни интернетга қўйиб, оддий браузерда очинг.')}
- if(!raw)return seed();
- try{return norm(JSON.parse(raw))}
- catch{broken=true;warn('Сақланган маълумотни ўқиб бўлмади. У ўчирилмади. Созламадан нусхани тикланг.');return seed()}
+ if(!raw)return empty();
+ try{const o=norm(JSON.parse(raw));if(!sample(o))return o;gs.dirty=!!gs.url;return empty()}
+ catch{broken=true;warn('Сақланган маълумотни ўқиб бўлмади. У ўчирилмади. Созламадан нусхани тикланг.');return empty()}
 }
 function save(){
  if(broken)return;
@@ -380,11 +357,11 @@ function calc(){
 }
 const payType=()=>document.querySelector('[name=pay]:checked').value;
 function goods(){
- $('cats').innerHTML=['',...CATS.filter(c=>db.products.some(p=>p.cat===c))].map(c=>`<button class="pick" data-a="cat" data-id="${esc(c)}" aria-pressed="${c===cat}">${c||'Ҳаммаси'}</button>`).join('');
+ $('cats').innerHTML=!db.products.length?'':['',...CATS.filter(c=>db.products.some(p=>p.cat===c))].map(c=>`<button class="pick" data-a="cat" data-id="${esc(c)}" aria-pressed="${c===cat}">${c||'Ҳаммаси'}</button>`).join('');
  const q=$('q').value.trim().toLowerCase();
  const l=db.products.filter(p=>(!cat||p.cat===cat)&&(p.n+' '+(RU[p.n]||'')).toLowerCase().includes(q));
  $('goods').innerHTML=l.map(p=>{const c=cart.find(x=>x.id===p.id);
-  return`<button class="good pick" data-a="add" data-id="${esc(p.id)}" aria-disabled="${p.stock<=0}"><span class="art"><svg viewBox="0 0 48 48" aria-hidden="true">${ART[p.cat]}</svg></span><span class="nm">${esc(p.n)}</span><b class="num">${tg(p.price)}</b><span class="mut ${p.stock<=p.min?'red':''}">${p.stock>0?qn(p.stock)+' '+p.unit+' бор':'Тугаган'}</span>${c?`<span class="cnt">${qn(c.q)}</span>`:''}</button>`}).join('')||'<div class="empty"><p>Бундай товар йўқ</p><button class="btn" style="margin-top:12px" data-a="newprod">Товар қўшиш</button></div>';
+  return`<button class="good pick" data-a="add" data-id="${esc(p.id)}" aria-disabled="${p.stock<=0}"><span class="art"><svg viewBox="0 0 48 48" aria-hidden="true">${ART[p.cat]}</svg></span><span class="nm">${esc(p.n)}</span><b class="num">${tg(p.price)}</b><span class="mut ${p.stock<=p.min?'red':''}">${p.stock>0?qn(p.stock)+' '+p.unit+' бор':'Тугаган'}</span>${c?`<span class="cnt">${qn(c.q)}</span>`:''}</button>`}).join('')||'<div class="empty"><p>'+(db.products.length?'Бундай товар йўқ':'Ҳали товар йўқ. Биринчисини қўшинг')+'</p><button class="btn" style="margin-top:12px" data-a="newprod">Товар қўшиш</button></div>';
 }
 function sums(){
  const c=calc();
@@ -466,7 +443,7 @@ function repay(k){
 /* ---------- склад ---------- */
 function stock(){
  const q=$('sq').value.trim().toLowerCase();
- $('slist').innerHTML=db.products.filter(p=>(p.n+' '+(RU[p.n]||'')).toLowerCase().includes(q)).map(p=>`<div class="row wr pick"><button class="nmb" style="background:none;text-align:left;padding:0;min-height:44px" data-a="edit" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><br><span class="mut">${p.cat}</span></button><span class="num"><small>Бор</small><b class="${p.stock<=p.min?'red':''}">${qn(p.stock)} ${p.unit}</b></span><span class="num"><small>Нархи</small>${tg(p.price)}</span><span class="ra"><button class="btn alt" data-a="edit" data-id="${esc(p.id)}">Ўзгартириш</button><button class="btn" data-a="income" data-id="${esc(p.id)}">Приход</button></span></div>`).join('')||'<p class="empty">Товар топилмади</p>';
+ $('slist').innerHTML=db.products.filter(p=>(p.n+' '+(RU[p.n]||'')).toLowerCase().includes(q)).map(p=>`<div class="row wr pick"><button class="nmb" style="background:none;text-align:left;padding:0;min-height:44px" data-a="edit" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><br><span class="mut">${p.cat}</span></button><span class="num"><small>Бор</small><b class="${p.stock<=p.min?'red':''}">${qn(p.stock)} ${p.unit}</b></span><span class="num"><small>Нархи</small>${tg(p.price)}</span><span class="ra"><button class="btn alt" data-a="edit" data-id="${esc(p.id)}">Ўзгартириш</button><button class="btn" data-a="income" data-id="${esc(p.id)}">Приход</button></span></div>`).join('')||'<div class="empty"><p>'+(db.products.length?'Товар топилмади':'Ҳали товар йўқ. Биринчисини қўшинг')+'</p></div>';
  const lo=db.products.filter(p=>p.stock<=p.min).sort((a,b)=>a.stock-b.stock);
  $('low').hidden=!lo.length;
  $('sksplit').style.gridTemplateColumns=lo.length?'':'minmax(0,1fr)';
@@ -694,7 +671,7 @@ const A={
  cleardemo(){ask('Намуна чеклар ўчирилсинми?','Намуна чеклар ва долглар ўчади. Ўзингиз киритган чеклар, товарлар ва склад қолади.','dodemo','','Ўчириш')},
  dodemo(){fresh();db.sales=db.sales.filter(s=>!s.demo);if(!db.sales.length)db.nextNo=1;save();$('dlg').close();render()},
  askwipe(){ask('Ҳаммаси ўчирилсинми?','Ҳамма товар, чек ва долг ўчади. Қайтариб бўлмайди. Аввал нусха олинг.','wipe','','Ҳаммасини ўчириш')},
- wipe(){broken=false;warn('');db={products:[],sales:[],nextNo:1};save();resetCart();$('dlg').close();render()},
+ wipe(){broken=false;warn('');db=empty();save();resetCart();$('dlg').close();render()},
  backup(){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.href=u;a.download='duken-'+dk(Date.now())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)},
  restore(){$('file').click()}
 };
@@ -772,7 +749,7 @@ Excel файл тайёр=Файл Excel готов
 Товар қўшиш=Добавить товар|Неча кун=Период
 Охирги 7 кун=Последние 7 дней|Охирги 14 кун=Последние 14 дней|Охирги 30 кун=Последние 30 дней
 Ҳаммаси=Все|Нон=Хлеб|Сут=Молочное|Ичимлик=Напитки|Крупа=Крупы|Мева-сабзавот=Овощи и фрукты|Ширинлик=Сладости|Уй учун=Для дома|Бошқа=Другое
-Тугаган=Закончился|Бундай товар йўқ=Такого товара нет
+Тугаган=Закончился|Бундай товар йўқ=Такого товара нет|Ҳали товар йўқ. Биринчисини қўшинг=Товаров пока нет. Добавьте первый
 Товарлар=Товары|Жами=Итого|Чек: {} хил товар, {}=Чек: товаров {}, на {}
 Товарни босинг, шу ерга тушади=Нажмите на товар, он появится здесь
 Камайтириш=Уменьшить|Кўпайтириш=Увеличить|{} сони={}, количество
