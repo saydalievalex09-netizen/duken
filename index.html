@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uz-Cyrl">
+<html lang="uz-Cyrl" class="lock">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;800&display=swap" rel="stylesheet">
+<script>
+/* логин ва парол бу ерда йўқ, фақат уларнинг PBKDF2 изи: туз.хеш */
+const LOCK='b580f5708d3b7d390a7abc89145f044e.521034166e0372d32a2b28dada7f228c31dad43d17a260c96f7358b81c9c8acd',IN='karahaz.in';
+try{if(localStorage.getItem(IN)===LOCK)document.documentElement.classList.remove('lock')}catch{}
+</script>
 <style>
 :root{color-scheme:light;--bg:#eef3ee;--card:#fff;--ink:#12201a;--mut:#56655d;--line:#d5dfd7;--g:#14804a;--dark:#0a3d27;--soft:#dff0e4;--red:#c9251c;--redbg:#fde8e6;--nav:216px}
 *{box-sizing:border-box;min-width:0}
@@ -68,9 +73,25 @@ dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
 #lang button[aria-pressed=true]{background:var(--g);color:#fff}
 @media(hover:hover){#lang button:hover{background:var(--dark);color:#fff}}
 @media(max-width:760px){#topline #note{order:1;flex-basis:100%}}
+/* кириш ойнаси */
+#login{display:none}
+.lock body>:not(#login){display:none!important}
+.lock #login{display:grid;place-items:center;min-height:100%;padding:20px;background:var(--dark)}
+#lform{width:100%;max-width:370px;display:grid;gap:14px;padding:28px 24px}
+#lform .logo{font-size:32px;font-weight:800;line-height:1;color:var(--g);margin-bottom:4px}
+#lform .eye{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+#lform .eye input{width:20px;min-height:20px;margin:0;accent-color:var(--g)}
 </style>
 </head>
 <body>
+<section id="login" aria-label="Кириш"><form id="lform" class="card">
+ <div class="logo">Дукен</div>
+ <label>Логин<input name="user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus></label>
+ <label>Парол<input name="pass" type="password" autocomplete="current-password" required></label>
+ <label class="eye"><input type="checkbox" id="eye"><span>Паролни кўрсатиш</span></label>
+ <p class="err" role="alert"></p>
+ <button class="btn wide">Кириш</button>
+</form></section>
 <nav aria-label="Меню">
  <div class="logo">Дукен</div>
  <button data-go="kassa"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="16" cy="20" r="1.3"/></svg><span>Касса</span></button>
@@ -636,11 +657,28 @@ async function gconnect(f){
  if(err){gs.key=own;b.disabled=false;b.textContent='Улаш';er.textContent=GE[err]||'Жадвалга ёзиб бўлмади. Кейинроқ яна уринади.';return}
  gs.url=url;gs.last=Date.now();gs.err='';gs.dirty=false;gsave();if(f.isConnected)sheets();
 }
+/* ---------- кириш: тўғри логин ва парол шу браузерда эслаб қолинади ---------- */
+async function login(f){
+ const er=f.querySelector('.err'),b=f.querySelector('.btn'),[salt,want]=LOCK.split('.'),E=new TextEncoder();
+ er.textContent='';b.disabled=true;b.textContent='Текшириляпти';
+ let ok=false,bad='Логин ёки парол нотўғри';
+ try{
+  const who=f.user.value.trim().toLowerCase().replace(/\s+/g,' ')+'\n'+f.pass.value.trim();
+  const k=await crypto.subtle.importKey('raw',E.encode(who),'PBKDF2',false,['deriveBits']);
+  const h=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:Uint8Array.from(salt.match(/../g),x=>parseInt(x,16))},k,256);
+  ok=Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('')===want;
+ }catch{bad='Бу браузерда кириб бўлмади. Сайтни https ҳавола билан Chrome ёки Safari\'да очинг'}
+ b.disabled=false;b.textContent='Кириш';
+ if(!ok){er.textContent=bad;f.pass.focus();f.pass.select();return}
+ try{localStorage.setItem(IN,LOCK)}catch{}
+ f.reset();f.pass.type='password';document.documentElement.classList.remove('lock');render();scrollTo(0,0);
+}
+function lock(){if($('dlg').open)$('dlg').close();document.documentElement.classList.add('lock');$('lform').user.focus()}
 /* ---------- умумий ---------- */
 function show(h){const d=$('dlg');d.innerHTML=h;if(!d.open)d.showModal();d.scrollTop=0}
 function ask(t,txt,a,id,yes){show(`<h2>${t}</h2><p>${txt}</p><div class="acts"><button class="btn alt" data-a="close">Йўқ, қолсин</button><button class="btn bad" data-a="${a}" data-id="${esc(id||'')}">${yes}</button></div>`)}
 function settings(){
- show(`<h2>Созлама</h2><p>Маълумот фақат шу қурилманинг браузерида сақланади. Ҳар куни нусха олиб қўйинг.</p><div class="acts" style="flex-direction:column"><button class="btn" data-a="backup">Нусха олиш (файл)</button><button class="btn alt" data-a="restore">Нусхадан тиклаш</button>${db.sales.some(s=>s.demo)?'<button class="btn alt" data-a="cleardemo">Намуна чекларни ўчириш</button>':''}<button class="btn bad" data-a="askwipe">Ҳаммасини ўчириш</button><button class="btn alt" data-a="close">Ёпиш</button></div><p class="err" role="alert"></p><input type="file" id="file" accept=".json,application/json" hidden>`);
+ show(`<h2>Созлама</h2><p>Маълумот фақат шу қурилманинг браузерида сақланади. Ҳар куни нусха олиб қўйинг.</p><div class="acts" style="flex-direction:column"><button class="btn" data-a="backup">Нусха олиш (файл)</button><button class="btn alt" data-a="restore">Нусхадан тиклаш</button>${db.sales.some(s=>s.demo)?'<button class="btn alt" data-a="cleardemo">Намуна чекларни ўчириш</button>':''}<button class="btn bad" data-a="askwipe">Ҳаммасини ўчириш</button><button class="btn alt" data-a="logout">Сайтдан чиқиш</button><button class="btn alt" data-a="close">Ёпиш</button></div><p class="err" role="alert"></p><input type="file" id="file" accept=".json,application/json" hidden>`);
 }
 const R={kassa(){goods();chek()},cheklar:cheks,dolg:debts,sklad:stock,statistika:stats};
 function render(){
@@ -673,7 +711,8 @@ const A={
  askwipe(){ask('Ҳаммаси ўчирилсинми?','Ҳамма товар, чек ва долг ўчади. Қайтариб бўлмайди. Аввал нусха олинг.','wipe','','Ҳаммасини ўчириш')},
  wipe(){broken=false;warn('');db=empty();save();resetCart();$('dlg').close();render()},
  backup(){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.href=u;a.download='duken-'+dk(Date.now())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)},
- restore(){$('file').click()}
+ restore(){$('file').click()},
+ logout(){try{localStorage.removeItem(IN)}catch{}lock()}
 };
 addEventListener('click',e=>{
  const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);
@@ -682,6 +721,7 @@ addEventListener('click',e=>{
 });
 addEventListener('submit',e=>{
  e.preventDefault();const f=e.target,id=f.dataset.id,v=Object.fromEntries(new FormData(f)),bad=t=>{f.querySelector('.err').textContent=t};
+ if(f.id==='lform')return void login(f);
  if(f.dataset.f==='google')return void gconnect(f);
  fresh();
  if(f.dataset.f==='repay'){
@@ -706,6 +746,7 @@ addEventListener('input',e=>{
 });
 addEventListener('change',async e=>{
  const t=e.target;
+ if(t.id==='eye')$('lform').pass.type=t.checked?'text':'password';
  if(t.name==='pay')payForm();
  if(t.id==='range')stats();
  if(t.id==='disc'){const d=calc().d;t.value=d?qn(d):'';sums()}
@@ -715,7 +756,7 @@ addEventListener('change',async e=>{
   catch{$('dlg').querySelector('.err').textContent='Бу файл Дукен нусхаси эмас. Ҳеч нарса ўзгармади.'}
  }
 });
-addEventListener('storage',e=>{if(e.key===KEY){fresh();render()}});
+addEventListener('storage',e=>{if(e.key===KEY){fresh();render()}if(e.key===IN&&!e.newValue)lock()});
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 /* ---------- тил: чапда ўзбекча, ўнгда русча; {} ўрнига сон ёки исм тушади ---------- */
 const RUS=`Меню=Меню|Excel файл юклаш=Скачать файл Excel|Google жадвалга улаш=Подключить Google Таблицу
@@ -742,6 +783,8 @@ Excel файл тайёр=Файл Excel готов
 Намуна чекларни ўчириш=Удалить примеры чеков
 Товар қидириш=Поиск товара|Чек қидириш=Поиск чека|Складдан қидириш=Поиск по складу|Исм бўйича қидириш=Поиск по имени
 Чек номери ёки исм=Номер чека или имя|Исм ёки номер ёзинг=Введите имя или номер
+Кириш=Войти|Логин=Логин|Парол=Пароль|Паролни кўрсатиш=Показать пароль|Текшириляпти=Проверяем|Логин ёки парол нотўғри=Неверный логин или пароль|Сайтдан чиқиш=Выйти с сайта
+Бу браузерда кириб бўлмади. Сайтни https ҳавола билан Chrome ёки Safari'да очинг=В этом браузере войти не получилось. Откройте сайт по https-ссылке в Chrome или Safari
 Тозалаш=Очистить|Ёпиш=Закрыть|Орқага=Назад|Сақлаш=Сохранить|Ўчириш=Удалить
 Тўлов тури=Способ оплаты|Тўлов=Оплата
 Харидор исми (шарт эмас)=Имя покупателя (необязательно)|Кимга беряпмиз (исми)=Кому даём в долг (имя)
