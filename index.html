@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="uz-Cyrl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дукен касса</title>
+<meta name="description" content="Дукен: касса, чеклар, долг, склад ва статистика.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3ee;--card:#fff;--ink:#12201a;--mut:#56655d;--line:#d5dfd7;--g:#14804a;--dark:#0a3d27;--soft:#dff0e4;--red:#c9251c;--redbg:#fde8e6;--nav:216px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1{font-size:30px;line-height:1.1;margin:0;font-weight:800}
+h2{font-size:19px;margin:0 0 10px;font-weight:800}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+input,select{width:100%;min-height:44px;padding:8px 12px;border:1px solid #b4c3b8;border-radius:10px;background:#fff}
+:focus-visible{outline:3px solid #58c98b;outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mut);font-weight:500}
+label input,label select{margin-top:4px;color:var(--ink);font-weight:400}
+.btn{min-height:44px;padding:9px 18px;border-radius:10px;background:var(--g);color:#fff;font-weight:600;transition:transform .14s,background .14s}
+.btn.alt{background:var(--soft);color:var(--dark)}
+.btn.bad{background:var(--redbg);color:var(--red)}
+.btn:disabled{background:#c6d1c9;color:#5c6b62;cursor:not-allowed}
+.btn:active:not(:disabled){transform:scale(.97);background:var(--dark);color:#fff}
+.mut{color:var(--mut);font-size:14px}.red{color:var(--red)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{background:var(--card);border-radius:16px;padding:18px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+.top h1{margin-right:auto}.top .find{flex:0 1 280px}
+.empty{padding:32px 12px;text-align:center;color:var(--mut)}
+/* танланадиган нарсалар: устига борганда катта ва тўқ яшил */
+.pick{transition:transform .14s,background .14s,color .14s,box-shadow .14s}
+.pick:active{background:var(--dark);color:#fff}
+@media(hover:hover){
+ .btn:hover:not(:disabled){background:var(--dark);color:#fff;transform:scale(1.04)}
+ .pick:hover{background:var(--dark)!important;color:#fff!important;transform:scale(1.04);box-shadow:0 8px 20px #0a3d2744;z-index:2;position:relative}
+ .row.pick:hover{transform:scale(1.015)}
+ .pick:hover .mut,.pick:hover .red,.pick:hover b,.pick:hover i{color:#fff!important}
+ .pick:hover .art{background:#ffffff22;color:#fff}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* меню */
+nav{position:fixed;inset:0 auto 0 0;width:var(--nav);background:var(--dark);color:#fff;padding:22px 12px;display:flex;flex-direction:column;gap:6px;z-index:20}
+nav .logo{font-size:25px;font-weight:800;line-height:1;padding:0 12px 20px}
+nav button{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 14px;border-radius:12px;background:none;color:#cfe5d7;font-weight:600;text-align:left}
+nav button[aria-current=page]{background:var(--g);color:#fff}
+nav svg{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav .set{margin-top:auto}
+@media(hover:hover){nav button:hover{background:#176b43;color:#fff;transform:scale(1.03)}}
+main{margin-left:var(--nav);padding:24px;max-width:1500px}
+#note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#fff3c4;border-radius:12px;padding:8px 14px;margin-bottom:16px;font-size:14px}
+#note button{background:none;text-decoration:underline;font-weight:600;min-height:36px;padding:0}
+#warn{background:var(--redbg);color:var(--red);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-weight:600}
+[data-view]{scroll-margin-top:600px}
+#topline{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}
+#topline #note{flex:1 1 300px;margin:0;order:-1}
+#lang{display:flex;gap:4px;background:#fff;border-radius:12px;padding:4px;}
+#xl{margin-left:auto;display:flex;align-items:center;gap:8px}
+#dot{width:12px;height:12px;border-radius:50%;background:#7dffb0;border:2px solid #fff}#dot.bad{background:#ff4b3e}
+dialog ol{padding-left:22px;margin:12px 0}dialog li{margin:8px 0}
+#gcode{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px solid #b4c3b8;border-radius:10px;padding:8px;margin:10px 0;resize:none}
+#lang button{min-height:44px;padding:0 16px;border-radius:9px;background:none;font-weight:600;font-size:15px}
+#lang button[aria-pressed=true]{background:var(--g);color:#fff}
+@media(hover:hover){#lang button:hover{background:var(--dark);color:#fff}}
+@media(max-width:760px){#topline #note{order:1;flex-basis:100%}}
+</style>
+</head>
+<body>
+<nav aria-label="Меню">
+ <div class="logo">Дукен</div>
+ <button data-go="kassa"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="16" cy="20" r="1.3"/></svg><span>Касса</span></button>
+ <button data-go="cheklar"><svg viewBox="0 0 24 24"><path d="M5 3v18l2.5-2 2.3 2 2.2-2 2.2 2 2.3-2 2.5 2V3zM9 8h6M9 12h6"/></svg><span>Чеклар</span></button>
+ <button data-go="dolg"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6"/></svg><span>Долг</span></button>
+ <button data-go="sklad"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"/></svg><span>Склад</span></button>
+ <button data-go="statistika"><svg viewBox="0 0 24 24"><path d="M5 21v-8M12 21V4M19 21V10"/></svg><span>Статистика</span></button>
+ <button class="set" data-a="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Созлама</span></button>
+</nav>
+<main>
+<div id="warn" role="alert" hidden></div>
+<div id="topline"><button class="btn" id="xl" data-a="sheets"><i id="dot" hidden></i><span>Excel</span></button><div id="lang" role="group" aria-label="Тил / Язык"><button data-lang="uz">Ўзбекча</button><button data-lang="ru">Русский</button></div>
+<div id="note" hidden><span>Чеклар, долглар, нархлар ва склад сонлари намуна.</span><button data-a="cleardemo">Намуна чекларни ўчириш</button></div></div>
+
+<!-- КАССА -->
+<style>
+#kassa{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px;align-items:start}
+#cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+#cats button{min-height:44px;padding:0 15px;border-radius:22px;background:#fff;font-weight:500}
+#cats button[aria-pressed=true]{background:var(--g);color:#fff}
+#goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.good{background:#fff;border-radius:14px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:3px;position:relative}
+.good[aria-disabled=true]{opacity:.55}
+.good .nm{font-weight:500;line-height:1.25;flex:1}
+.good b{font-size:19px;font-weight:800}
+.art{display:grid;place-items:center;height:76px;border-radius:9px;background:var(--soft);color:var(--g);margin-bottom:5px}
+.art svg{width:46px;height:46px;fill:currentColor}
+.cnt{position:absolute;top:5px;right:5px;min-width:30px;height:30px;border-radius:15px;padding:0 8px;background:var(--g);color:#fff;font-weight:800;display:grid;place-items:center}
+#chek{position:sticky;top:20px;background:#fff;border-radius:14px 14px 0 0;padding:18px 18px 24px;max-height:calc(100vh - 40px);overflow-y:auto}
+#chek h2{display:flex;justify-content:space-between;align-items:center;font-size:22px}
+.x{background:var(--soft);min-width:44px;min-height:44px;border-radius:10px;font-weight:600;font-size:14px;padding:0 12px}
+.li{padding:10px 0;border-bottom:1px dashed #b4c3b8}
+.li>div{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.li .q{display:flex;align-items:center;gap:4px;margin-top:5px}
+.q button{width:44px;height:44px;border-radius:10px;background:var(--soft);font-size:22px;font-weight:600;line-height:1}
+.q input{width:66px;text-align:center;padding:4px}
+.sum{display:flex;justify-content:space-between;gap:10px;padding-top:8px}
+.sum.big{font-size:27px;font-weight:800;padding:8px 0 12px;align-items:baseline}
+.disc{display:flex;align-items:center;gap:10px;margin-top:12px}.disc label{flex:1;color:var(--ink);font-size:16px}
+.disc input{width:92px;text-align:right}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border:0;padding:0;margin:0 0 12px}
+.seg.two{grid-template-columns:1fr 1fr}
+.seg label{color:var(--ink);position:relative}
+.seg input{position:absolute;opacity:0;inset:0;height:100%;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:48px;border-radius:10px;background:var(--soft);font-weight:600;font-size:15px;transition:.14s}
+.seg input:checked+span{background:var(--g);color:#fff}
+.seg input:focus-visible+span{outline:3px solid #58c98b;outline-offset:2px}
+@media(hover:hover){.seg input:hover+span{background:var(--dark);color:#fff;transform:scale(1.04)}.x:hover,.q button:hover{background:var(--dark);color:#fff}}
+.f{display:grid;gap:10px;margin-bottom:12px}
+.err{color:var(--red);font-weight:600;font-size:14px}
+.wide{width:100%;min-height:54px;font-size:18px}
+#bar,#closechek{display:none}
+</style>
+<section id="kassa" data-view>
+ <div>
+  <div class="top"><h1>Касса</h1><input class="find" id="q" type="search" placeholder="Товар қидириш" aria-label="Товар қидириш"><button class="btn" data-a="newprod">Товар қўшиш</button></div>
+  <div id="cats"></div>
+  <div id="goods"></div>
+ </div>
+ <aside id="chek" aria-label="Чек">
+  <h2><span>Чек <span id="cno"></span></span><span><button class="x" id="clr" data-a="clearcart">Тозалаш</button> <button class="x" id="closechek" data-a="closechek">Ёпиш</button></span></h2>
+  <div id="lines"></div>
+  <div id="cform">
+   <div class="disc"><label for="disc">Скидка, %</label><input id="disc" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+   <div id="sums"></div>
+   <fieldset class="seg" aria-label="Тўлов тури">
+    <label><input type="radio" name="pay" value="cash" checked><span>Наличные</span></label>
+    <label><input type="radio" name="pay" value="kaspi"><span>Kaspi</span></label>
+    <label><input type="radio" name="pay" value="debt"><span>Долг</span></label>
+   </fieldset>
+   <div class="f">
+    <label><span id="nl">Харидор исми (шарт эмас)</span><input id="cname" list="people" autocomplete="off"></label>
+    <label id="phl" hidden>Телефон номери<input id="cphone" type="tel" placeholder="+7 7__ ___ __ __" autocomplete="off"></label>
+    <label id="prl" hidden>Ҳозир қанча берди (бўлса)<input id="pre" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+    <datalist id="people"></datalist>
+    <p class="err" id="cerr" role="alert"></p>
+   </div>
+   <button class="btn wide" data-a="pay">Оплатить</button>
+  </div>
+ </aside>
+ <button id="bar" class="btn" data-a="openchek"></button>
+</section>
+
+<!-- ЧЕКЛАР -->
+<style>
+.split{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.list{display:grid;gap:8px}
+.row{display:grid;gap:4px 14px;align-items:center;width:100%;text-align:left;background:#fff;border-radius:12px;padding:12px 16px}
+.row b{font-weight:800}
+.row[aria-pressed=true]{background:var(--soft)}
+.chr{grid-template-columns:72px minmax(0,1fr) 96px auto}
+.void{text-decoration:line-through;opacity:.6}
+.tag{font-style:normal;font-weight:600;font-size:14px;color:var(--g)}.tag.debt{color:var(--red)}
+.paper{background:#fff;padding:22px 20px 30px;border-radius:12px 12px 0 0;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%}
+.side{position:sticky;top:20px}
+.paper h2{font-size:24px;margin:0}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:6px 0}
+.kv span:last-child{text-align:right}
+.kv.b{font-weight:800;font-size:20px}
+.dash{border-top:1px dashed #9fb0a4;margin:10px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+</style>
+<section id="cheklar" data-view hidden>
+ <div class="top"><h1>Чеклар</h1><input class="find" id="cq" type="search" placeholder="Чек номери ёки исм" aria-label="Чек қидириш"></div>
+ <div class="split"><div class="list" id="clist"></div><div class="side" id="cdet"></div></div>
+</section>
+
+<!-- ДОЛГ -->
+<style>
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.fig{background:#fff;border-radius:16px;padding:16px 18px}
+.fig b{display:block;font-size:28px;font-weight:800;line-height:1.2}
+.fig.main{background:var(--g);color:#fff}.fig.main .mut{color:#fff}
+.dr{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr)) auto}
+.dr small,.wr small{display:block;color:var(--mut);font-size:13px}
+.pick:hover small{color:inherit}
+.dr .nmb{background:none;text-align:left;padding:0;min-height:44px}
+</style>
+<section id="dolg" data-view hidden>
+ <div class="top"><h1>Долг</h1><input class="find" id="dq" type="search" placeholder="Исм ёки номер ёзинг" aria-label="Исм бўйича қидириш"></div>
+ <div class="figs" id="dfig"></div>
+ <div class="list" id="dlist"></div>
+</section>
+
+<!-- СКЛАД -->
+<style>
+.wr{grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr) auto}
+.ra{display:flex;gap:8px;justify-content:flex-end}.ra .btn{padding:9px 13px}
+#low{background:var(--red);color:#fff;border-radius:16px;padding:18px}
+#low .lo{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #ffffff55}
+#low .lo span:first-child{flex:1}
+#low .btn{background:#fff;color:var(--red);padding:6px 12px}
+@media(hover:hover){#low .btn:hover{background:var(--dark);color:#fff}}
+</style>
+<section id="sklad" data-view hidden>
+ <div class="top"><h1>Склад</h1><input class="find" id="sq" type="search" placeholder="Товар қидириш" aria-label="Складдан қидириш"><button class="btn" data-a="newprod">Товар қўшиш</button></div>
+ <div class="split" id="sksplit"><div class="list" id="slist"></div><div class="side" id="low"></div></div>
+</section>
+
+<!-- СТАТИСТИКА -->
+<style>
+#chart{display:flex;align-items:flex-end;gap:clamp(2px,1vw,14px);height:300px;padding-top:26px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:none;padding:0;font-size:13px}
+.col .bv{white-space:nowrap;font-weight:600}
+.col i{display:block;width:100%;max-width:74px;background:#8cc9a5;border-radius:7px 7px 0 0;transition:.14s}
+.col.best i{background:var(--g)}
+.col .dl{height:40px;padding-top:5px;line-height:1.2;text-align:center;color:var(--mut)}
+.col[aria-pressed=true] .dl{color:var(--ink);font-weight:800}
+.col[aria-pressed=true] i{background:var(--dark)}
+@media(hover:hover){.col:hover i{background:var(--dark);transform:scaleX(1.08)}}
+.stats2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.tb{margin:10px 0}.tb div:last-child{height:10px;border-radius:5px;background:var(--g);margin-top:3px;min-width:3px}
+.tb div:first-child{display:flex;justify-content:space-between;gap:10px}
+</style>
+<section id="statistika" data-view hidden>
+ <div class="top"><h1>Статистика</h1><select class="find" id="range" aria-label="Неча кун"><option value="7">Охирги 7 кун</option><option value="14">Охирги 14 кун</option><option value="30">Охирги 30 кун</option></select></div>
+ <div class="figs" id="sfig"></div>
+ <div class="card"><h2 id="best"></h2><p class="mut" id="avg"></p><div id="chart"></div></div>
+ <div class="stats2"><div class="card" id="dayinfo"></div><div class="card" id="topg"></div></div>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:18px;padding:22px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;color:var(--ink);background:#fff}
+dialog::backdrop{background:#06251899}
+dialog h2{font-size:23px}
+dialog .acts .btn{flex:1}
+dialog .paper{padding:0;-webkit-mask:none;mask:none}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:8px 18px;display:flex;gap:14px;align-items:center;z-index:50;min-height:48px;width:max-content;max-width:calc(100vw - 24px)}
+#toast button{background:none;color:#8ce0ae;font-weight:600;min-height:44px}
+@media(max-width:1100px){
+ :root{--nav:104px}nav{padding:16px 8px}nav .logo{font-size:18px;padding:0 0 12px;text-align:center}
+ nav button{flex-direction:column;gap:3px;justify-content:center;min-height:62px;font-size:13px;padding:4px}
+ #kassa,.split{grid-template-columns:minmax(0,1fr) 310px;gap:14px}main{padding:18px 14px}
+ .chr{grid-template-columns:56px minmax(0,1fr) auto}.chr .tag{grid-column:2}.chr .num{grid-column:3;grid-row:1}
+ .wr{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.wr .ra{grid-column:1/-1}
+ .dr{grid-template-columns:repeat(3,minmax(0,1fr))}.dr .nmb{grid-column:1/3}.dr .btn{grid-column:3;grid-row:1;padding:8px}
+}
+@media(max-width:760px){
+ :root{--nav:0px}
+ nav{inset:auto 0 0 0;width:auto;flex-direction:row;padding:5px 4px calc(5px + env(safe-area-inset-bottom));gap:2px}
+ nav .logo{display:none}nav button{flex:1 1 auto;min-height:52px;padding:2px 0;gap:2px;margin:0!important}
+ nav button span{font-size:clamp(10px,2.9vw,13px)}
+ main{padding:14px 14px 160px}
+ #kassa,.split,.stats2{grid-template-columns:minmax(0,1fr)}
+ #cdet{display:none}#low{order:-1}.side{position:static}
+ .top .find{flex:1 1 200px}.top h1{flex:1 0 100%}:is(#sklad,#kassa) .top h1{flex:1}:is(#sklad,#kassa) .top .find{order:3;flex-basis:100%}
+ #cats{flex-wrap:nowrap;overflow-x:auto;margin-inline:-14px;padding:4px 14px}#cats button{flex:none}
+ #goods{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #chek{display:none;position:fixed;inset:0;z-index:30;max-height:none;border-radius:0;padding-bottom:40px}
+ #chek.open{display:block}#closechek{display:inline-block}
+ #bar{display:block;position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:15;min-height:54px;font-size:17px;box-shadow:0 6px 20px #0a3d2766}
+ #toast{bottom:140px}
+ .wr{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}.wr .ra .btn{flex:1}
+ .fig b{font-size:22px}.figs{grid-template-columns:1fr 1fr}.fig{padding:12px}
+ #chart{height:240px}
+}
+</style>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const KEY='karahaz.v1', CART='karahaz.cart';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const grp=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');
+const tg=n=>grp(n)+'\u00a0₸';
+const r3=n=>Math.round(n*1000)/1000;
+const qn=n=>String(r3(n)).replace('.',',');
+const parse=s=>{const n=parseFloat(String(s).replace(/[\s\u00a0]/g,'').replace(',','.'));return Number.isFinite(n)?n:0};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const MON=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const WD=['якшанба','душанба','сешанба','чоршанба','пайшанба','жума','шанба'];
+const WS=['як','ду','се','чо','па','жу','ша'];
+const p2=n=>String(n).padStart(2,'0');
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const dt=t=>{const d=new Date(t);return d.getDate()+'-'+MON[d.getMonth()]+' '+d.getFullYear()+', '+p2(d.getHours())+':'+p2(d.getMinutes())};
+const PAY={cash:'Наличные',kaspi:'Kaspi',debt:'Долг'};
+
+const ART={
+'Нон':'<path d="M6 22c0-8 8-12 18-12s18 4 18 12c0 3-2 5-4 5v11H10V27c-2 0-4-2-4-5z"/>',
+'Сут':'<path d="M16 5h16v6l5 8v24H11V19l5-8zM16 25v10h16V25z" fill-rule="evenodd"/>',
+'Ичимлик':'<path d="M20 3h8v8c0 4 6 6 6 13v19a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V24c0-7 6-9 6-13zM14 27v9h20v-9z" fill-rule="evenodd"/>',
+'Крупа':'<path d="M13 5h22l-3 8c6 5 8 12 8 20 0 7-3 10-6 10H14c-3 0-6-3-6-10 0-8 2-15 8-20z"/>',
+'Мева-сабзавот':'<path d="M24 14c-3-3-16-4-16 10 0 11 8 20 12 20 2 0 2-1 4-1s2 1 4 1c4 0 12-9 12-20 0-14-13-13-16-10zM24 12c0-5 3-9 9-9 0 6-4 9-9 9z"/>',
+'Ширинлик':'<path d="M15 16h18v16H15zM13 24L3 15v18zM35 24l10-9v18z"/>',
+'Уй учун':'<path d="M19 4h12v5h6v5h-9v4c5 2 7 6 7 11v15H13V29c0-5 2-9 7-11v-9h-1z"/>',
+'Бошқа':'<path d="M8 15h32l-3 29H11zM16 15a8 8 0 0 1 16 0h-4a4 4 0 0 0-8 0z"/>'};
+const CATS=Object.keys(ART);
+
+function seed(){
+ const P=[
+ ['Оқ нон','Нон',180,'дона',42],['Тандир нон','Нон',200,'дона',28],['Батон','Нон',220,'дона',3],
+ ['Сут 1 л','Сут',560,'дона',24],['Қатиқ 1 л','Сут',620,'дона',4],['Сариёғ 200 г','Сут',1450,'дона',15],['Тухум 10 та','Сут',850,'дона',22],['Пишлоқ','Сут',3900,'кг',6],
+ ['Cola 1 л','Ичимлик',600,'дона',36],['Сув 1,5 л','Ичимлик',280,'дона',48],['Шарбат 1 л','Ичимлик',890,'дона',17],['Қора чой 250 г','Ичимлик',1650,'дона',2],
+ ['Гуруч','Крупа',640,'кг',50],['Ун 5 кг','Крупа',1900,'дона',14],['Шакар','Крупа',520,'кг',40],['Макарон 400 г','Крупа',390,'дона',30],['Гречка','Крупа',480,'кг',25],['Кунгабоқар ёғи 1 л','Крупа',1050,'дона',19],['Туз 1 кг','Крупа',150,'дона',26],
+ ['Картошка','Мева-сабзавот',260,'кг',80],['Пиёз','Мева-сабзавот',190,'кг',65],['Сабзи','Мева-сабзавот',240,'кг',4],['Помидор','Мева-сабзавот',950,'кг',18],['Олма','Мева-сабзавот',700,'кг',22],['Банан','Мева-сабзавот',990,'кг',12],
+ ['Шоколад 90 г','Ширинлик',680,'дона',27],['Печенье','Ширинлик',1300,'кг',9],['Конфет','Ширинлик',2600,'кг',8],['Чипс','Ширинлик',650,'дона',20],
+ ['Кир порошок 1 кг','Уй учун',1350,'дона',11],['Совун','Уй учун',350,'дона',33],['Идиш ювгич','Уй учун',790,'дона',5],['Туалет қоғози 4 та','Уй учун',720,'дона',16]];
+ const products=P.map((p,i)=>({id:'p'+(i+1),n:p[0],cat:p[1],price:p[2],unit:p[3],stock:p[4],min:5}));
+ const now=Date.now(),day=864e5;
+ const at=(d,h,m)=>{const x=new Date(now-d*day);x.setHours(h,m,0,0);return Math.min(x.getTime(),now-(60-m)*1000)};
+ const S=[
+ [6,11,20,'cash','','',0,[[1,2],[4,2],[13,3]]],
+ [5,18,5,'debt','Азиз','+7 700 555 01 01',0,[[14,2],[18,2],[15,5]],[[3,3000,'cash']]],
+ [4,12,40,'kaspi','','',5,[[30,1],[33,2],[31,3]]],
+ [3,19,15,'debt','Малика','+7 700 555 01 02',0,[[28,1],[6,2],[12,1]],[[1,2500,'kaspi']]],
+ [2,17,30,'cash','Рустам','',10,[[8,2],[13,5],[20,6],[24,2],[28,1]]],
+ [1,10,10,'debt','Бахром','+7 700 555 01 03',0,[[14,1],[7,2]],[]],
+ [1,20,0,'kaspi','','',0,[[9,6],[29,2],[26,2]]],
+ [0,9,35,'debt','Дилноза','+7 700 555 01 04',5,[[2,3],[4,2],[23,1.5]],[[0,1000,'cash']]]];
+ const sales=S.map((s,i)=>{
+  const items=s[7].map(([n,q])=>{const p=products[n-1];return{pid:p.id,n:p.n,unit:p.unit,price:p.price,qty:q}});
+  const sub=Math.round(items.reduce((a,x)=>a+x.price*x.qty,0)),t=at(s[0],s[1],s[2]);
+  return{id:'d'+i,no:i+1,at:t,items,sub,disc:s[6],total:sub-Math.round(sub*s[6]/100),pay:s[3],name:s[4],phone:s[5],demo:true,
+   pays:(s[8]||[]).map(x=>({at:x[0]===s[0]?t:at(x[0],13,0),sum:x[1],how:x[2]}))}});
+ return{products,sales,nextNo:sales.length+1};
+}
+function norm(o){
+ if(!o||!Array.isArray(o.products)||!Array.isArray(o.sales))throw Error('format');
+ const N=v=>Math.max(0,Number(v)||0),S=v=>String(v??'');
+ const products=o.products.map(p=>({id:S(p.id),n:S(p.n),cat:ART[p.cat]?p.cat:'Бошқа',price:N(p.price),unit:p.unit==='кг'?'кг':'дона',stock:N(p.stock),min:N(p.min)}));
+ const sales=o.sales.map(s=>({id:S(s.id),no:N(s.no),at:N(s.at),items:(s.items||[]).map(x=>({pid:S(x.pid),n:S(x.n),unit:S(x.unit),price:N(x.price),qty:N(x.qty)})),sub:N(s.sub),disc:N(s.disc),total:N(s.total),pay:PAY[s.pay]?s.pay:'cash',name:S(s.name),phone:S(s.phone),demo:!!s.demo,void:!!s.void,pays:(s.pays||[]).map(x=>({at:N(x.at),sum:N(x.sum),how:x.how==='kaspi'?'kaspi':'cash'}))}));
+ return{products,sales,nextNo:Math.max(N(o.nextNo),1,...sales.map(s=>s.no+1))};
+}
+
+let lang='uz';const RU={};
+let db,cart=[],view='kassa',cat='',sel=null,selDay=null,broken=false;
+function warn(t){$('warn').textContent=t;$('warn').hidden=!t}
+function load(){
+ let raw=null;
+ try{raw=localStorage.getItem(KEY)}catch{warn('Бу ерда маълумот сақланмайди. Сайтни интернетга қўйиб, оддий браузерда очинг.')}
+ if(!raw)return seed();
+ try{return norm(JSON.parse(raw))}
+ catch{broken=true;warn('Сақланган маълумотни ўқиб бўлмади. У ўчирилмади. Созламадан нусхани тикланг.');return seed()}
+}
+function save(){
+ if(broken)return;
+ try{localStorage.setItem(KEY,JSON.stringify(db));changed()}
+ catch{warn('Охирги ўзгариш сақланмади. Созламадан нусха олиб қўйинг.')}
+}
+/* бошқа ойнадаги охирги ҳолатни олиб, кейин ўзгартирамиз */
+function fresh(){if(broken)return;try{const r=localStorage.getItem(KEY);if(r)db=norm(JSON.parse(r))}catch{}}
+function saveCart(){try{localStorage.setItem(CART,JSON.stringify(cart))}catch{}}
+const prod=id=>db.products.find(p=>p.id===id);
+const live=()=>db.sales.filter(s=>!s.void);
+const paid=s=>s.pays.reduce((a,x)=>a+x.sum,0);
+const left=s=>s.pay==='debt'&&!s.void?Math.max(0,s.total-paid(s)):0;
+const dig=s=>String(s).replace(/\D/g,'').slice(-10);
+function people(){
+ const m=new Map();
+ for(const s of live())if(s.pay==='debt'){
+  const k=dig(s.phone)||s.name.trim().toLowerCase();
+  const p=m.get(k)||{k,name:s.name,phone:s.phone,total:0,paid:0,left:0,sales:[]};
+  p.total+=s.total;p.paid+=paid(s);p.left+=left(s);p.sales.push(s);m.set(k,p)}
+ return[...m.values()].sort((a,b)=>b.left-a.left);
+}
+let tt;
+function toast(t,btn=''){$('toast').innerHTML='<span>'+esc(t)+'</span>'+btn;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,5000)}
+
+/* ---------- касса ---------- */
+function calc(){
+ const sub=Math.round(cart.reduce((a,c)=>a+(prod(c.id)?.price||0)*c.q,0));
+ const d=Math.min(100,Math.max(0,parse($('disc').value))),off=Math.round(sub*d/100);
+ return{sub,d,off,total:sub-off};
+}
+const payType=()=>document.querySelector('[name=pay]:checked').value;
+function goods(){
+ $('cats').innerHTML=['',...CATS.filter(c=>db.products.some(p=>p.cat===c))].map(c=>`<button class="pick" data-a="cat" data-id="${esc(c)}" aria-pressed="${c===cat}">${c||'Ҳаммаси'}</button>`).join('');
+ const q=$('q').value.trim().toLowerCase();
+ const l=db.products.filter(p=>(!cat||p.cat===cat)&&(p.n+' '+(RU[p.n]||'')).toLowerCase().includes(q));
+ $('goods').innerHTML=l.map(p=>{const c=cart.find(x=>x.id===p.id);
+  return`<button class="good pick" data-a="add" data-id="${esc(p.id)}" aria-disabled="${p.stock<=0}"><span class="art"><svg viewBox="0 0 48 48" aria-hidden="true">${ART[p.cat]}</svg></span><span class="nm">${esc(p.n)}</span><b class="num">${tg(p.price)}</b><span class="mut ${p.stock<=p.min?'red':''}">${p.stock>0?qn(p.stock)+' '+p.unit+' бор':'Тугаган'}</span>${c?`<span class="cnt">${qn(c.q)}</span>`:''}</button>`}).join('')||'<div class="empty"><p>Бундай товар йўқ</p><button class="btn" style="margin-top:12px" data-a="newprod">Товар қўшиш</button></div>';
+}
+function sums(){
+ const c=calc();
+ $('sums').innerHTML=(c.off?`<div class="sum"><span>Товарлар</span><span class="num">${tg(c.sub)}</span></div><div class="sum red"><span>Скидка ${qn(c.d)}%</span><span class="num">−${tg(c.off)}</span></div>`:'')+`<div class="sum big"><span>Жами</span><span class="num">${tg(c.total)}</span></div>`;
+ $('bar').hidden=!cart.length;
+ $('bar').textContent=`Чек: ${cart.length} хил товар, ${tg(c.total)}`;
+}
+function chek(){
+ cart=cart.filter(c=>prod(c.id));
+ $('cno').textContent='№'+db.nextNo;$('cform').hidden=$('clr').hidden=!cart.length;
+ $('lines').innerHTML=cart.map(c=>{const p=prod(c.id);
+  return`<div class="li"><div><span>${esc(p.n)}</span><b class="num">${tg(p.price*c.q)}</b></div><div><span class="q"><button data-a="dec" data-id="${esc(p.id)}" aria-label="Камайтириш">−</button><input data-qty="${esc(p.id)}" inputmode="decimal" value="${qn(c.q)}" aria-label="${esc(p.n)} сони"><button data-a="add" data-id="${esc(p.id)}" aria-label="Кўпайтириш">+</button></span><span class="mut num">${p.unit} × ${tg(p.price)}</span></div></div>`}).join('')||'<p class="empty">Товарни босинг, шу ерга тушади</p>';
+ sums();
+}
+function payForm(){
+ const d=payType()==='debt';
+ $('phl').hidden=$('prl').hidden=!d;$('nl').textContent=d?'Кимга беряпмиз (исми)':'Харидор исми (шарт эмас)';$('cerr').textContent='';
+}
+function setQ(id,q){
+ const p=prod(id);if(!p)return;
+ q=p.unit==='кг'?r3(q):Math.round(q);
+ if(q>p.stock){toast(p.stock>0?`${p.n}: складда ${qn(p.stock)} ${p.unit} бор`:`${p.n} тугаган`);q=p.stock}
+ const c=cart.find(x=>x.id===id);
+ if(q<=0)cart=cart.filter(x=>x.id!==id);else if(c)c.q=q;else cart.push({id,q});
+ saveCart();chek();goods();
+}
+function resetCart(){cart=[];saveCart();for(const i of['disc','cname','cphone','pre'])$(i).value='';document.querySelector('[name=pay][value=cash]').checked=true;payForm();$('chek').classList.remove('open')}
+const itemRows=(it)=>it.map(x=>`<div class="kv"><span>${esc(x.n)}<br><span class="mut">${qn(x.qty)} ${esc(x.unit)} × ${tg(x.price)}</span></span><span class="num">${tg(x.price*x.qty)}</span></div>`).join('');
+let draft=null;
+function openPay(){
+ if(!cart.length)return;
+ const how=payType(),c=calc(),name=$('cname').value.trim(),phone=$('cphone').value.trim(),pre=how==='debt'?Math.round(Math.max(0,parse($('pre').value))):0;
+ const bad=(t,i)=>{$('cerr').textContent=t;$(i).focus()};
+ if(how==='debt'){
+  if(!name)return bad('Долгга олган одамнинг исмини ёзинг','cname');
+  if(dig(phone).length<10)return bad('Телефон номерини тўлиқ ёзинг','cphone');
+  if(pre>=c.total)return bad('Берган пули чекдан кам бўлсин. Ҳаммасини берса, Наличные ёки Kaspi танланг','pre');
+ }
+ $('cerr').textContent='';
+ draft={...c,how,name,phone:how==='debt'?phone:'',pre,items:cart.map(x=>{const p=prod(x.id);return{pid:p.id,n:p.n,unit:p.unit,price:p.price,qty:x.q}})};
+ show(`<h2>Чек №${db.nextNo}</h2>${itemRows(draft.items)}<div class="dash"></div>${c.off?`<div class="kv red"><span>Скидка ${qn(c.d)}%</span><span>−${tg(c.off)}</span></div>`:''}<div class="kv b"><span>Жами</span><span>${tg(c.total)}</span></div><div class="kv"><span>Тўлов</span><b class="tag ${how}">${PAY[how]}</b></div>${name?`<div class="kv"><span>Ким олди</span><span>${esc(name)}${draft.phone?'<br>'+esc(draft.phone):''}</span></div>`:''}${pre?`<div class="kv"><span>Ҳозир берди</span><span>${tg(pre)}</span></div>`:''}${how==='debt'?`<div class="kv red"><b>Долг бўлади</b><b>${tg(c.total-pre)}</b></div>`:''}<div class="acts"><button class="btn alt" data-a="close">Орқага</button><button class="btn" data-a="confirm">Подтвердить</button></div>`);
+}
+function confirmPay(){
+ const d=draft;if(!d)return;draft=null;fresh();
+ const short=d.items.find(x=>(prod(x.pid)?.stock??0)<x.qty);
+ if(short){$('dlg').close();chek();goods();return toast(`${short.n}: складда етарли эмас`)}
+ for(const x of d.items){const p=prod(x.pid);p.stock=r3(p.stock-x.qty)}
+ const now=Date.now(),s={id:uid(),no:db.nextNo++,at:now,items:d.items,sub:d.sub,disc:d.d,total:d.total,pay:d.how,name:d.name,phone:d.phone,pays:d.pre?[{at:now,sum:d.pre,how:'cash'}]:[]};
+ db.sales.push(s);save();sel=s.id;$('dlg').close();resetCart();render();
+ toast(`Чек №${s.no} сақланди`,`<button data-a="seechek" data-id="${s.id}">Чекни кўриш</button>`);
+}
+
+/* ---------- чеклар ---------- */
+const chekHtml=s=>`<h2>Чек №${s.no}</h2><p class="mut">Дукен, ${dt(s.at)}</p>${s.void?'<p class="red"><b>Бекор қилинган</b></p>':''}<div class="dash"></div>${itemRows(s.items)}<div class="dash"></div>${s.disc?`<div class="kv red"><span>Скидка ${qn(s.disc)}%</span><span>−${tg(s.sub-s.total)}</span></div>`:''}<div class="kv b"><span>Жами</span><span>${tg(s.total)}</span></div><div class="kv"><span>Тўлов</span><b class="tag ${s.pay}">${PAY[s.pay]}</b></div><div class="kv"><span>Ким олган</span><span>${esc(s.name||'Исми ёзилмаган')}${s.phone?'<br>'+esc(s.phone):''}</span></div>${s.pay==='debt'&&!s.void?`<div class="kv"><span>Берган</span><span>${tg(paid(s))}</span></div><div class="kv ${left(s)?'red':''}"><b>Қолган долг</b><b>${tg(left(s))}</b></div>`:''}${s.void?'':`<div class="acts"><button class="btn bad" data-a="askvoid" data-id="${esc(s.id)}">Чекни бекор қилиш</button></div>`}`;
+function cheks(){
+ const q=$('cq').value.trim().toLowerCase().replace('№','');
+ const l=[...db.sales].sort((a,b)=>b.no-a.no).filter(s=>!q||String(s.no)===q||s.name.toLowerCase().includes(q));
+ if(!l.some(s=>s.id===sel))sel=l[0]?.id;
+ $('clist').innerHTML=l.slice(0,300).map(s=>`<button class="row chr pick ${s.void?'void':''}" data-a="chek" data-id="${esc(s.id)}" aria-pressed="${s.id===sel}"><b>№${s.no}</b><span>${esc(s.name||'Харидор')}<br><span class="mut">${dt(s.at)}</span></span><i class="tag ${s.pay}">${PAY[s.pay]}</i><b class="num">${tg(s.total)}</b></button>`).join('')+(l.length>300?'<p class="empty">Охирги 300 та чек. Эскисини қидирув билан топинг.</p>':'')||'<p class="empty">Чек топилмади</p>';
+ const s=db.sales.find(x=>x.id===sel);
+ $('cdet').innerHTML=s?`<div class="paper">${chekHtml(s)}</div>`:'';
+}
+/* ---------- долг ---------- */
+function debts(){
+ const all=people(),q=$('dq').value.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+ const S=k=>all.reduce((a,p)=>a+p[k],0);
+ $('dfig').innerHTML=`<div class="fig main"><span class="mut">Қолган долг</span><b>${tg(S('left'))}</b></div><div class="fig"><span class="mut">Жами долгга берилган</span><b>${tg(S('total'))}</b></div><div class="fig"><span class="mut">Қайтариб берилган</span><b>${tg(S('paid'))}</b></div>`;
+ $('dlist').innerHTML=all.filter(p=>!q||p.name.toLowerCase().includes(q)||(qd&&p.phone.replace(/\D/g,'').includes(qd))).map(p=>`<div class="row dr pick"><button class="nmb" data-a="person" data-id="${esc(p.k)}"><b>${esc(p.name)}</b><br><span class="mut">${esc(p.phone)}</span></button><span class="num"><small>Олган</small>${tg(p.total)}</span><span class="num"><small>Берган</small>${tg(p.paid)}</span><span class="num"><small>Қолган</small><b class="${p.left?'red':''}">${tg(p.left)}</b></span>${p.left?`<button class="btn" data-a="repay" data-id="${esc(p.k)}">Пул берди</button>`:'<b class="tag">Ёпилган</b>'}</div>`).join('')||'<p class="empty">Ҳеч ким топилмади</p>';
+}
+function person(k){
+ const p=people().find(x=>x.k===k);if(!p)return;
+ const ev=p.sales.flatMap(s=>[{at:s.at,t:`Чек №${s.no}, олди`,v:s.total,r:1},...s.pays.map(x=>({at:x.at,t:`Берди, ${PAY[x.how]} (чек №${s.no})`,v:x.sum}))]).sort((a,b)=>b.at-a.at);
+ show(`<h2>${esc(p.name)}</h2><p class="mut">${esc(p.phone)}</p><div class="kv b"><span>Қолган долг</span><span class="${p.left?'red':''}">${tg(p.left)}</span></div><div class="dash"></div>${ev.map(e=>`<div class="kv"><span>${esc(e.t)}<br><span class="mut">${dt(e.at)}</span></span><b class="num ${e.r?'red':'tag'}">${e.r?'+':'−'}${tg(e.v)}</b></div>`).join('')}<div class="acts"><button class="btn alt" data-a="close">Ёпиш</button>${p.left?`<button class="btn" data-a="repay" data-id="${esc(k)}">Пул берди</button>`:''}</div>`);
+}
+function repay(k){
+ const p=people().find(x=>x.k===k);if(!p)return;
+ show(`<form data-f="repay" data-id="${esc(k)}"><h2>${esc(p.name)} пул берди</h2><p>Қолган долг: <b class="red">${tg(p.left)}</b></p><div class="f" style="margin-top:12px"><label>Қанча берди, ₸<input name="sum" inputmode="numeric" value="${p.left}" required autocomplete="off"></label></div><fieldset class="seg two" aria-label="Тўлов тури"><label><input type="radio" name="how" value="cash" checked><span>Наличные</span></label><label><input type="radio" name="how" value="kaspi"><span>Kaspi</span></label></fieldset><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn alt" data-a="close">Орқага</button><button class="btn">Подтвердить</button></div></form>`);
+}
+/* ---------- склад ---------- */
+function stock(){
+ const q=$('sq').value.trim().toLowerCase();
+ $('slist').innerHTML=db.products.filter(p=>(p.n+' '+(RU[p.n]||'')).toLowerCase().includes(q)).map(p=>`<div class="row wr pick"><button class="nmb" style="background:none;text-align:left;padding:0;min-height:44px" data-a="edit" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><br><span class="mut">${p.cat}</span></button><span class="num"><small>Бор</small><b class="${p.stock<=p.min?'red':''}">${qn(p.stock)} ${p.unit}</b></span><span class="num"><small>Нархи</small>${tg(p.price)}</span><span class="ra"><button class="btn alt" data-a="edit" data-id="${esc(p.id)}">Ўзгартириш</button><button class="btn" data-a="income" data-id="${esc(p.id)}">Приход</button></span></div>`).join('')||'<p class="empty">Товар топилмади</p>';
+ const lo=db.products.filter(p=>p.stock<=p.min).sort((a,b)=>a.stock-b.stock);
+ $('low').hidden=!lo.length;
+ $('sksplit').style.gridTemplateColumns=lo.length?'':'minmax(0,1fr)';
+ $('low').innerHTML=`<h2>Кам қолган: ${lo.length} та</h2>`+lo.map(p=>`<div class="lo"><span>${esc(p.n)}</span><b class="num">${qn(p.stock)} ${p.unit}</b><button class="btn" data-a="income" data-id="${esc(p.id)}">Приход</button></div>`).join('');
+}
+function income(id){
+ const p=prod(id);if(!p)return;
+ show(`<form data-f="income" data-id="${esc(id)}"><h2>${esc(p.n)}</h2><p>Ҳозир складда ${qn(p.stock)} ${p.unit}</p><div class="f" style="margin-top:12px"><label>Қанча келди, ${p.unit}<input name="q" inputmode="decimal" required autofocus autocomplete="off"></label><label>Сотиш нархи, ₸<input name="price" inputmode="numeric" value="${p.price}" required autocomplete="off"></label></div><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn alt" data-a="close">Орқага</button><button class="btn">Складга қўшиш</button></div></form>`);
+}
+function edit(id){
+ const p=prod(id)||{n:'',cat:'Бошқа',price:'',unit:'дона',stock:'',min:5};
+ const o=(l,v)=>l.map(x=>`<option value="${x}" ${x===v?'selected':''}>${x}</option>`).join('');
+ show(`<form data-f="edit" data-id="${esc(id||'')}"><h2>${id?'Товарни ўзгартириш':'Янги товар'}</h2><div class="f"><label>Номи<input name="n" value="${esc(p.n)}" required maxlength="80" autocomplete="off"></label><label>Нархи, ₸<input name="price" inputmode="numeric" value="${p.price}" required autocomplete="off"></label><label>Складда қанча бор<input name="stock" inputmode="decimal" value="${p.stock}" required autocomplete="off"></label><label>Ўлчови<select name="unit">${o(['дона','кг'],p.unit)}</select></label><label>Тури<select name="cat">${o(CATS,p.cat)}</select></label><label>Шунча қолса, қизилда кўрсатилсин<input name="min" inputmode="decimal" value="${p.min}" autocomplete="off"></label></div><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn alt" data-a="close">Орқага</button><button class="btn">Сақлаш</button>${id?`<button type="button" class="btn bad" data-a="askdel" data-id="${esc(id)}">Ўчириш</button>`:''}</div></form>`);
+}
+/* ---------- статистика ---------- */
+function stats(){
+ const L=live(),tot=L.reduce((a,s)=>a+s.total,0),owe=L.reduce((a,s)=>a+left(s),0),st=db.products.reduce((a,p)=>a+p.price*p.stock,0);
+ $('sfig').innerHTML=[['Жами савдо',tot,1],['Олинган пул',tot-owe],['Одамлар бериши керак',owe],['Складдаги товар',st]].map(f=>`<div class="fig ${f[2]?'main':''}"><span class="mut">${f[0]}</span><b>${tg(f[1])}</b></div>`).join('');
+ const n=+$('range').value,days=[],t0=new Date();t0.setHours(12,0,0,0);
+ for(let i=n-1;i>=0;i--){const d=new Date(t0);d.setDate(d.getDate()-i);days.push({k:dk(d),d,sum:0,l:[]})}
+ const by=new Map(days.map(d=>[d.k,d]));
+ for(const s of L){const d=by.get(dk(s.at));if(d){d.sum+=s.total;d.l.push(s)}}
+ const max=Math.max(...days.map(d=>d.sum)),best=days.find(d=>d.sum===max&&max>0);
+ if(!by.has(selDay))selDay=(best||days[n-1]).k;
+ const nm=d=>d.d.getDate()+'-'+MON[d.d.getMonth()]+', '+WD[d.d.getDay()];
+ $('best').textContent=best?`Энг яхши кун: ${nm(best)}, ${tg(max)}`:'Бу кунларда савдо бўлмаган';
+ $('avg').textContent=`Кунига ўртача ${tg(days.reduce((a,d)=>a+d.sum,0)/n)}`;
+ $('chart').innerHTML=days.map((d,i)=>`<button class="col ${d===best?'best':''}" data-a="day" data-id="${d.k}" aria-pressed="${d.k===selDay}" aria-label="${nm(d)}: ${tg(d.sum)}" title="${nm(d)}: ${tg(d.sum)}"><span class="bv">${n===7&&d.sum?grp(d.sum):''}</span><i style="height:${max?d.sum/max*78:0}%"></i><span class="dl">${n<30?d.d.getDate()+'<br>'+WS[d.d.getDay()]:i%5===4?d.d.getDate():''}</span></button>`).join('');
+ const D=by.get(selDay),w=h=>D.l.filter(s=>s.pay===h).reduce((a,s)=>a+s.total,0);
+ $('dayinfo').innerHTML=`<h2>${nm(D)}</h2><div class="kv"><span>Чеклар</span><b>${D.l.length} та</b></div>${['cash','kaspi','debt'].map(h=>`<div class="kv"><span>${PAY[h]}</span><b class="num">${tg(w(h))}</b></div>`).join('')}<div class="dash"></div><div class="kv b"><span>Жами</span><span>${tg(D.sum)}</span></div>`;
+ const g=new Map();for(const d of days)for(const s of d.l)for(const x of s.items){const k=(1-s.disc/100)*x.price*x.qty;g.set(x.n,(g.get(x.n)||0)+k)}
+ const top=[...g].sort((a,b)=>b[1]-a[1]).slice(0,5);
+ $('topg').innerHTML='<h2>Кўп пул келтирган товарлар</h2>'+(top.map(([k,v])=>`<div class="tb"><div><span>${esc(k)}</span><b class="num">${tg(v)}</b></div><div style="width:${v/(top[0][1]||1)*100}%"></div></div>`).join('')||'<p class="mut">Ҳали савдо йўқ</p>');
+}
+/* ---------- Excel: 3 лист, кутубхонасиз, интернетсиз ҳам ишлайди ---------- */
+/* стиллар: 0 матн, 1 сарлавҳа, 2 сана, 3 пул, 4 сон, 5 жами матн, 6 жами пул, 7 қизил матн, 8 қизил сон, 9 қизил пул, 10 фоиз */
+const xe=v=>String(v??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const xd=t=>(t-new Date(t).getTimezoneOffset()*6e4)/864e5+25569;
+function sheet(cols,rows,total){
+ const L=i=>String.fromCharCode(65+i),n=rows.length+1;
+ const cell=(c,i,j)=>{if(c===null)return'';const[v,st,f]=Array.isArray(c)?c:[c,0],ref=L(j)+i;
+  return f?`<c r="${ref}" s="${st}"><f>${f}</f><v>${v}</v></c>`:typeof v==='number'?`<c r="${ref}" s="${st}"><v>${v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
+ const row=(r,i)=>`<row r="${i}">${r.map((c,j)=>cell(c,i,j)).join('')}</row>`;
+ const all=[cols.map(c=>[tr(c[0]),1]),...rows];
+ if(rows.length&&total)all.push(cols.map((c,j)=>j===0?[tr('Жами'),5]:total[j]!==undefined?[total[j],6,`SUM(${L(j)}2:${L(j)}${n})`]:['',5]));
+ return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols.map((c,j)=>`<col min="${j+1}" max="${j+1}" width="${c[1]}" customWidth="1"/>`).join('')}</cols><sheetData>${all.map((x,i)=>row(x,i+1)).join('')}</sheetData><autoFilter ref="A1:${L(cols.length-1)}${n}"/><pageSetup orientation="landscape" fitToHeight="0"/></worksheet>`;
+}
+function zip(files){
+ const T=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+ const E=new TextEncoder(),out=[],cd=[];let off=0,cs=0;
+ for(const[name,txt]of files){
+  const nm=E.encode(name),d=E.encode(txt);let c=~0;for(const b of d)c=T[(c^b)&255]^(c>>>8);c=~c>>>0;
+  const h=new DataView(new ArrayBuffer(30)),k=new DataView(new ArrayBuffer(46));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(12,33,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+  k.setUint32(0,0x02014b50,true);k.setUint16(4,20,true);k.setUint16(6,20,true);k.setUint16(8,0x800,true);k.setUint16(14,33,true);k.setUint32(16,c,true);k.setUint32(20,d.length,true);k.setUint32(24,d.length,true);k.setUint16(28,nm.length,true);k.setUint32(42,off,true);
+  out.push(h,nm,d);cd.push(k,nm);off+=30+nm.length+d.length;cs+=46+nm.length;
+ }
+ const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...out,...cd,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function tables(){
+ const A1=[];let sq=0,sn=0;
+ for(const s of[...db.sales].sort((a,b)=>b.no-a.no)){
+  let rest=s.total;
+  s.items.forEach((x,i)=>{
+   const g=Math.round(x.price*x.qty),net=i===s.items.length-1?rest:Math.round(g*(1-s.disc/100));rest-=net;
+   const a=s.void?0:g,b=s.void?0:net,rd=s.pay==='debt'&&!s.void;sq+=a;sn+=b;
+   A1.push([[s.no,4],[xd(s.at),2],s.name,s.phone,tr(x.n),[x.qty,4],tr(x.unit),[x.price,3],[a,3],[s.disc/100,10],[b,3],[PAY[s.pay],rd?7:0],s.void?[tr('Бекор қилинган'),7]:tr('Сотилган')])})}
+ const P=people(),sum=k=>P.reduce((a,p)=>a+p[k],0);
+ const A2=P.map((p,i)=>[p.name,p.phone,[p.total,3],[p.paid,3],[p.left,p.left?9:3,`C${i+2}-D${i+2}`],[xd(Math.max(...p.sales.map(s=>s.at))),2]]);
+ const G=[...db.products].sort((a,b)=>(b.stock<=b.min)-(a.stock<=a.min)),val=p=>p.price*p.stock;
+ const A3=G.map((p,i)=>{const lo=p.stock<=p.min;return[[tr(p.n),lo?7:0],tr(p.cat),[p.stock,lo?8:4],tr(p.unit),[p.price,3],[val(p),3,`C${i+2}*E${i+2}`],[tr(p.stock<=0?'Тугаган':lo?'Кам қолган':'Етарли'),lo?7:0]]});
+ return[{name:tr('Чеклар'),cols:[['Чек №',9],['Сана',17],['Харидор',18],['Телефон',19],['Товар',27],['Сони',9],['Ўлчов',9],['Нархи',12],['Сумма',13],['Скидка',10],['Скидка билан',15],['Тўлов',13],['Ҳолати',17]],rows:A1,total:{8:sq,10:sn}},
+  {name:tr('Долглар'),cols:[['Харидор',22],['Телефон',20],['Олган',15],['Берган',15],['Бериши керак',18],['Охирги чек',18]],rows:A2,total:{2:sum('total'),3:sum('paid'),4:sum('left')}},
+  {name:tr('Склад'),cols:[['Товар',29],['Тури',19],['Бор',11],['Ўлчов',10],['Нархи',13],['Қиймати',16],['Ҳолати',17]],rows:A3,total:{5:G.reduce((a,p)=>a+val(p),0)}}];
+}
+function excel(){
+ fresh();const tb=tables(),sh=tb.map(t=>[t.name,sheet(t.cols,t.rows,t.total)]);
+ const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',PK='http://schemas.openxmlformats.org/package/2006/',M='http://schemas.openxmlformats.org/spreadsheetml/2006/main',CT='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+ const xf=(n,f=0,b=0)=>`<xf numFmtId="${n}" fontId="${f}" fillId="${b}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>`;
+ const last=tb.map((t,i)=>`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xe(sh[i][0])}'!$A$1:$${'MFG'[i]}$${t.rows.length+1}</definedName>`).join('');
+ const blob=zip([
+  ['[Content_Types].xml',`${H}<Types xmlns="${PK}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/>${[1,2,3].map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="${CT}worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels',`${H}<Relationships xmlns="${PK}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',`${H}<workbook xmlns="${M}" xmlns:r="${R}"><sheets>${sh.map((x,i)=>`<sheet name="${xe(x[0])}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames>${last}</definedNames></workbook>`],
+  ['xl/_rels/workbook.xml.rels',`${H}<Relationships xmlns="${PK}relationships">${[1,2,3].map(i=>`<Relationship Id="rId${i}" Type="${R}/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('')}<Relationship Id="rId4" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',`${H}<styleSheet xmlns="${M}"><numFmts count="3"><numFmt numFmtId="164" formatCode="dd.mm.yyyy\\ hh:mm"/><numFmt numFmtId="165" formatCode="#,##0\\ &quot;₸&quot;"/><numFmt numFmtId="166" formatCode="General"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFC9251C"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14804A"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDFF0E4"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="11">${xf(0)}${xf(0,1,2)}${xf(164)}${xf(165)}${xf(0)}${xf(0,2,3)}${xf(165,2,3)}${xf(0,3)}${xf(0,3)}${xf(165,3)}${xf(10)}</cellXfs></styleSheet>`],
+  ...sh.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,x[1]])]);
+ const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download='duken-'+dk(Date.now())+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);
+ toast('Excel файл тайёр');
+}
+/* ---------- Google Sheets: ҳар ўзгаришда 3 лист қайта ёзилади ----------
+   Ҳавола ва калит фақат браузерда туради, GitHub'даги кодга тушмайди. */
+const GS='karahaz.gs';
+let gs={},gt,busy=false,ready=false;
+try{gs=JSON.parse(localStorage.getItem(GS))||{}}catch{}
+function gsave(){try{localStorage.setItem(GS,JSON.stringify(gs))}catch{};$('dot').hidden=!gs.url;$('dot').className=gs.err?'bad':''}
+const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');
+const gcode=()=>`const KEY = '${gs.key}';
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const d = JSON.parse(e.postData.contents);
+    if (d.key !== KEY) return out({ ok: false, err: 'key' });
+    const pr = PropertiesService.getScriptProperties();
+    const dev = pr.getProperty('dev');
+    if (dev && dev !== d.dev && !d.take) return out({ ok: false, err: 'dev' });
+    pr.setProperty('dev', d.dev);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    d.tabs.forEach((t, i) => writeTab(ss, pr, t, i));
+    SpreadsheetApp.flush();
+    return out({ ok: true, url: ss.getUrl() });
+  } catch (x) {
+    return out({ ok: false, err: String(x) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function writeTab(ss, pr, t, i) {
+  let sh = ss.getSheets().find(s => String(s.getSheetId()) === pr.getProperty('tab' + i));
+  if (!sh) {
+    let n = t.name, k = 2;
+    while (ss.getSheetByName(n)) n = t.name + ' ' + k++;
+    sh = ss.insertSheet(n, i);
+    pr.setProperty('tab' + i, String(sh.getSheetId()));
+  } else if (sh.getName() !== t.name && !ss.getSheetByName(t.name)) {
+    sh.setName(t.name);
+  }
+  const n = t.rows.length, w = t.rows[0].length;
+  if (sh.getMaxRows() < n) sh.insertRowsAfter(sh.getMaxRows(), n - sh.getMaxRows());
+  sh.clear();
+  const text = v => typeof v === 'string' && v ? "'" + v : v;
+  sh.getRange(1, 1, n, w).setValues(t.rows.map(r => r.map(text)));
+  if (n > 1) t.fmt.forEach((f, j) => { if (f) sh.getRange(2, j + 1, n - 1, 1).setNumberFormat(f); });
+  sh.getRange(1, 1, 1, w).setBackground('#14804a').setFontColor('#ffffff').setFontWeight('bold');
+  if (t.total) sh.getRange(n, 1, 1, w).setBackground('#dff0e4').setFontWeight('bold');
+  if (t.red.length) sh.getRangeList(t.red).setFontColor('#c9251c').setFontWeight('bold');
+  t.width.forEach((x, j) => sh.setColumnWidth(j + 1, x));
+  sh.setFrozenRows(1);
+}
+
+function out(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+`;
+function gtabs(){
+ const F={2:'dd.mm.yyyy hh:mm',3:'#,##0 "₸"',9:'#,##0 "₸"',4:'0.###',8:'0.###',10:'0.##%'},val=c=>Array.isArray(c)?c[0]:c,st=c=>Array.isArray(c)?c[1]:0;
+ return tables().map(t=>{
+  const red=[];t.rows.forEach((r,i)=>r.forEach((c,j)=>{if([7,8,9].includes(st(c)))red.push(String.fromCharCode(65+j)+(i+2))}));
+  const rows=[t.cols.map(c=>tr(c[0])),...t.rows.map(r=>r.map(val))];
+  if(t.rows.length)rows.push(t.cols.map((c,j)=>j?t.total[j]??'':tr('Жами')));
+  return{name:t.name,rows,total:!!t.rows.length,red,width:t.cols.map(c=>c[1]*8),fmt:t.cols.map((c,j)=>{const x=t.rows[0];return x?(st(x[j])===4&&c[0]==='Чек №'?'0':F[st(x[j])]||''):''})};
+ });
+}
+const GE={net:'Google билан боғланиб бўлмади. Интернетни ва «У кого есть доступ»: «Все» турганини текширинг.',key:'Код мос эмас. Кодни қайта нусхалаб, янги развертывание қилинг.',dev:'Бу жадвалга бошқа қурилма уланган. Шу қурилмадан ёзиш учун «Узиш»ни босиб, қайта уланг.'};
+async function gsend(url,take){
+ let j;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);
+ try{const q=await fetch(url,{method:'POST',body:JSON.stringify({key:gs.key,dev:gs.dev,take:!!take,tabs:gtabs()}),signal:ac.signal});j=await q.json()}catch{return'net'}finally{clearTimeout(tm)}
+ if(!j.ok)return GE[j.err]?j.err:'other';
+ gs.sheet=/^https:\/\/docs\.google\.com\//.test(j.url)?j.url:'';return'';
+}
+async function push(){
+ if(!gs.url||busy||broken)return;
+ busy=true;gs.dirty=false;const u=gs.url,err=await gsend(u);busy=false;
+ if(gs.url!==u)return;
+ gs.err=err;if(err)gs.dirty=true;else gs.last=Date.now();
+ const more=!err&&gs.again;gs.again=false;gsave();if(more)push();
+ if($('gstat'))sheets();
+}
+function changed(){if(!ready||!gs.url)return;gs.dirty=true;if(busy)gs.again=true;gsave();clearTimeout(gt);gt=setTimeout(push,1500)}
+setInterval(()=>{if(gs.dirty&&gs.err!=='dev'&&gs.err!=='key')push()},60000);
+addEventListener('online',()=>{if(gs.dirty)push()});
+function sheets(){
+ if(!gs.key){gs={key:rnd(),dev:rnd()}}gsave();
+ const file='<button class="btn alt" data-a="excel">Excel файл юклаш</button>';
+ if(gs.url)return show(`<h2>Google жадвал уланган</h2><p id="gstat" class="mut">${gs.last?'Охирги марта юборилди: '+dt(gs.last):''}</p>${gs.err?`<p class="err">${GE[gs.err]||'Жадвалга ёзиб бўлмади. Кейинроқ яна уринади.'}</p>`:''}<p style="margin-top:10px">Жадвалдаги бу 3 листни қўлда ўзгартирманг, сайт уларни ҳар савдода қайта ёзади.</p><div class="acts" style="flex-direction:column">${gs.sheet?`<a class="btn" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(gs.sheet)}">Жадвални очиш</a>`:''}<button class="btn alt" data-a="gnow">Ҳозир юбориш</button>${file}<button class="btn bad" data-a="goff">Узиш</button><button class="btn alt" data-a="close">Ёпиш</button></div>`);
+ show(`<form data-f="google"><h2>Google жадвалга улаш</h2><p>Бир марта уланади. Кейин ҳар чек, долг ва склад жадвалга ўзи тушади.</p><ol><li>Google Дискда янги Google Таблица (Sheets) очинг.</li><li>Тепадаги менюда «Расширения», кейин «Apps Script»ни босинг.</li><li>У ердаги ёзувни ўчиринг, шу кодни қўйинг ва сақланг.<textarea id="gcode" readonly aria-label="Apps Script"></textarea><button type="button" class="btn alt" data-a="gcopy">Кодни нусхалаш</button></li><li>«Начать развертывание», «Новое развертывание», тури «Веб-приложение».</li><li>«Запуск от имени»: «От моего имени». «У кого есть доступ»: «Все». Кейин «Начать развертывание» ва рухсат беринг.</li><li>Чиққан веб-приложение ҳаволасини шу ерга қўйинг.</li></ol><label>Веб-приложение ҳаволаси<input name="url" type="url" required placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label><p class="err" role="alert"></p><div class="acts"><button class="btn">Улаш</button></div></form><div class="acts">${file}<button class="btn alt" data-a="close">Ёпиш</button></div>`);
+ $('gcode').value=gcode();
+}
+async function gconnect(f){
+ /* бошқа қурилмадан кўчириш: ҳаволанинг охирида #калит бўлиши мумкин */
+ const[url,k]=f.url.value.trim().split('#'),own=gs.key,er=f.querySelector('.err'),b=f.querySelector('.acts .btn');
+ if(!/^https:\/\/script\.google\.com\/\S+\/exec$/.test(url)){er.textContent='Ҳавола https://script.google.com билан бошланиб, /exec билан тугаши керак';return}
+ er.textContent='';b.disabled=true;b.textContent='Уланяпти';
+ if(k)gs.key=k;
+ const err=await gsend(url,true);
+ if(err){gs.key=own;b.disabled=false;b.textContent='Улаш';er.textContent=GE[err]||'Жадвалга ёзиб бўлмади. Кейинроқ яна уринади.';return}
+ gs.url=url;gs.last=Date.now();gs.err='';gs.dirty=false;gsave();if(f.isConnected)sheets();
+}
+/* ---------- умумий ---------- */
+function show(h){const d=$('dlg');d.innerHTML=h;if(!d.open)d.showModal();d.scrollTop=0}
+function ask(t,txt,a,id,yes){show(`<h2>${t}</h2><p>${txt}</p><div class="acts"><button class="btn alt" data-a="close">Йўқ, қолсин</button><button class="btn bad" data-a="${a}" data-id="${esc(id||'')}">${yes}</button></div>`)}
+function settings(){
+ show(`<h2>Созлама</h2><p>Маълумот фақат шу қурилманинг браузерида сақланади. Ҳар куни нусха олиб қўйинг.</p><div class="acts" style="flex-direction:column"><button class="btn" data-a="backup">Нусха олиш (файл)</button><button class="btn alt" data-a="restore">Нусхадан тиклаш</button>${db.sales.some(s=>s.demo)?'<button class="btn alt" data-a="cleardemo">Намуна чекларни ўчириш</button>':''}<button class="btn bad" data-a="askwipe">Ҳаммасини ўчириш</button><button class="btn alt" data-a="close">Ёпиш</button></div><p class="err" role="alert"></p><input type="file" id="file" accept=".json,application/json" hidden>`);
+}
+const R={kassa(){goods();chek()},cheklar:cheks,dolg:debts,sklad:stock,statistika:stats};
+function render(){
+ for(const s of document.querySelectorAll('[data-view]'))s.hidden=s.id!==view;
+ for(const b of document.querySelectorAll('[data-go]'))b.dataset.go===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+ $('note').hidden=!db.sales.some(s=>s.demo);
+ $('people').innerHTML=people().map(p=>`<option value="${esc(p.name)}">${esc(p.phone)}</option>`).join('');
+ R[view]();
+}
+function go(v){view=R[v]?v:'kassa';$('chek').classList.remove('open');if(location.hash.slice(1)!==view)try{history.replaceState(null,'','#'+view)}catch{}render();scrollTo(0,0)}
+const A={
+ cat(id){cat=id;goods()},
+ add(id){const p=prod(id),c=cart.find(x=>x.id===id);if(p)setQ(id,(c?.q||0)+1)},
+ dec(id){const c=cart.find(x=>x.id===id);if(c)setQ(id,c.q-1)},
+ clearcart(){resetCart();goods();chek()},
+ openchek(){$('chek').classList.add('open')},closechek(){$('chek').classList.remove('open')},
+ pay:openPay,confirm:confirmPay,close(){$('dlg').close()},
+ chek(id){sel=id;cheks();if(matchMedia('(max-width:760px)').matches)show(chekHtml(db.sales.find(s=>s.id===id))+'<div class="acts"><button class="btn" data-a="close">Ёпиш</button></div>')},
+ seechek(id){$('toast').hidden=true;$('cq').value='';go('cheklar');A.chek(id)},
+ askvoid(id){const s=db.sales.find(x=>x.id===id);ask(`Чек №${s.no} бекор қилинсинми?`,'Товарлар складга қайтади. Чек долг ва статистикадан чиқади.','void',id,'Бекор қилиш')},
+ void(id){fresh();const s=db.sales.find(x=>x.id===id);if(s&&!s.void){s.void=true;for(const x of s.items){const p=prod(x.pid);if(p)p.stock=r3(p.stock+x.qty)}save()}$('dlg').close();render()},
+ person,repay,income,edit,newprod(){edit('');const i=$('dlg').querySelector('[name=n]');i.value=$({kassa:'q',sklad:'sq'}[view]||'q').value.trim();i.focus()},
+ askdel(id){ask('Товар ўчирилсинми?',esc(prod(id).n)+' кассадан ва складдан ўчади. Эски чекларда қолади.','del',id,'Ўчириш')},
+ del(id){fresh();db.products=db.products.filter(p=>p.id!==id);cart=cart.filter(c=>c.id!==id);saveCart();save();$('dlg').close();render()},
+ day(id){selDay=id;stats()},settings,excel,sheets,
+ gnow(){push().then(()=>{if(!gs.err)toast('Жадвалга юборилди')})},goff(){gs={key:gs.key,dev:gs.dev};gsave();sheets()},
+ async gcopy(){const t=$('gcode');let ok=true;try{await navigator.clipboard.writeText(t.value)}catch{t.focus();t.select();try{ok=document.execCommand('copy')}catch{ok=false}}const b=$('dlg').querySelector('[data-a=gcopy]');if(b)b.textContent=ok?'Код нусхаланди':'Кодни ўзингиз белгилаб нусхаланг'},
+ cleardemo(){ask('Намуна чеклар ўчирилсинми?','Намуна чеклар ва долглар ўчади. Ўзингиз киритган чеклар, товарлар ва склад қолади.','dodemo','','Ўчириш')},
+ dodemo(){fresh();db.sales=db.sales.filter(s=>!s.demo);if(!db.sales.length)db.nextNo=1;save();$('dlg').close();render()},
+ askwipe(){ask('Ҳаммаси ўчирилсинми?','Ҳамма товар, чек ва долг ўчади. Қайтариб бўлмайди. Аввал нусха олинг.','wipe','','Ҳаммасини ўчириш')},
+ wipe(){broken=false;warn('');db={products:[],sales:[],nextNo:1};save();resetCart();$('dlg').close();render()},
+ backup(){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.href=u;a.download='duken-'+dk(Date.now())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)},
+ restore(){$('file').click()}
+};
+addEventListener('click',e=>{
+ const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);
+ const b=e.target.closest('[data-a]');if(b)return A[b.dataset.a](b.dataset.id);
+ if(e.target===$('dlg'))$('dlg').close();
+});
+addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target,id=f.dataset.id,v=Object.fromEntries(new FormData(f)),bad=t=>{f.querySelector('.err').textContent=t};
+ if(f.dataset.f==='google')return void gconnect(f);
+ fresh();
+ if(f.dataset.f==='repay'){
+  const p=people().find(x=>x.k===id);let s=Math.round(parse(v.sum));
+  if(!p||s<=0)return bad('Суммани ёзинг');if(s>p.left)return bad('Қолган долг '+tg(p.left)+', ундан кўп ёзилди');
+  const now=Date.now(),sum=s;
+  for(const x of p.sales.sort((a,b)=>a.at-b.at)){const k=Math.min(s,left(x));if(k>0){x.pays.push({at:now,sum:k,how:v.how});s-=k}}
+  save();toast(`${p.name} ${tg(sum)} берди`);
+ }else if(f.dataset.f==='income'){
+  const p=prod(id);let q=parse(v.q);if(p?.unit!=='кг')q=Math.round(q);const pr=Math.round(parse(v.price));if(!p||q<=0)return bad('Сонини ёзинг');if(pr<=0)return bad('Нархини ёзинг');p.price=pr;
+  p.stock=r3(p.stock+q);save();toast(`${p.n}: энди ${qn(p.stock)} ${p.unit}`);
+ }else{
+  const n=v.n.trim(),price=Math.round(parse(v.price));if(!n)return bad('Номини ёзинг');if(price<=0)return bad('Нархини ёзинг');
+  const st=Math.max(0,parse(v.stock)),o={n,price,unit:v.unit,cat:v.cat,stock:v.unit==='кг'?r3(st):Math.round(st),min:Math.max(0,parse(v.min))};
+  const p=prod(id);if(p)Object.assign(p,o);else db.products.unshift({id:uid(),...o});save();toast(`${n} сақланди`);
+ }
+ $('dlg').close();render();
+});
+addEventListener('input',e=>{
+ const f={q:goods,cq:cheks,dq:debts,sq:stock,disc:sums}[e.target.id];if(f)f();
+ if(e.target.id==='cname'){const p=people().find(x=>x.name===e.target.value);if(p&&!$('cphone').value)$('cphone').value=p.phone}
+});
+addEventListener('change',async e=>{
+ const t=e.target;
+ if(t.name==='pay')payForm();
+ if(t.id==='range')stats();
+ if(t.id==='disc'){const d=calc().d;t.value=d?qn(d):'';sums()}
+ if(t.dataset.qty)setQ(t.dataset.qty,parse(t.value));
+ if(t.id==='file'&&t.files[0]){
+  try{const o=norm(JSON.parse(await t.files[0].text()));broken=false;warn('');db=o;save();$('dlg').close();resetCart();render();toast('Нусха тикланди')}
+  catch{$('dlg').querySelector('.err').textContent='Бу файл Дукен нусхаси эмас. Ҳеч нарса ўзгармади.'}
+ }
+});
+addEventListener('storage',e=>{if(e.key===KEY){fresh();render()}});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+/* ---------- тил: чапда ўзбекча, ўнгда русча; {} ўрнига сон ёки исм тушади ---------- */
+const RUS=`Меню=Меню|Excel файл юклаш=Скачать файл Excel|Google жадвалга улаш=Подключить Google Таблицу
+Бир марта уланади. Кейин ҳар чек, долг ва склад жадвалга ўзи тушади.=Подключается один раз. Потом каждый чек, долг и остаток сами попадают в таблицу.
+Google Дискда янги Google Таблица (Sheets) очинг.=Создайте на Google Диске новую Google Таблицу (Sheets).
+Тепадаги менюда «Расширения», кейин «Apps Script»ни босинг.=В верхнем меню нажмите «Расширения», затем «Apps Script».
+У ердаги ёзувни ўчиринг, шу кодни қўйинг ва сақланг.=Удалите там весь текст, вставьте этот код и сохраните.
+Кодни нусхалаш=Скопировать код|Код нусхаланди=Код скопирован|Кодни ўзингиз белгилаб нусхаланг=Выделите код и скопируйте вручную
+«Начать развертывание», «Новое развертывание», тури «Веб-приложение».=«Начать развертывание», «Новое развертывание», тип «Веб-приложение».
+«Запуск от имени»: «От моего имени». «У кого есть доступ»: «Все». Кейин «Начать развертывание» ва рухсат беринг.=«Запуск от имени»: «От моего имени». «У кого есть доступ»: «Все». Затем «Начать развертывание» и дайте разрешение.
+Чиққан веб-приложение ҳаволасини шу ерга қўйинг.=Вставьте сюда ссылку веб-приложения.
+Веб-приложение ҳаволаси=Ссылка веб-приложения|Улаш=Подключить|Уланяпти=Подключаем
+Google жадвал уланган=Google Таблица подключена|Охирги марта юборилди: {}=Последняя отправка: {}|Жадвални очиш=Открыть таблицу|Ҳозир юбориш=Отправить сейчас|Узиш=Отключить|Жадвалга юборилди=Отправлено в таблицу
+Жадвалдаги бу 3 листни қўлда ўзгартирманг, сайт уларни ҳар савдода қайта ёзади.=Не меняйте эти 3 листа вручную: сайт перезаписывает их при каждой продаже.
+Ҳавола https://script.google.com билан бошланиб, /exec билан тугаши керак=Ссылка должна начинаться с https://script.google.com и заканчиваться на /exec
+Google билан боғланиб бўлмади. Интернетни ва «У кого есть доступ»: «Все» турганини текширинг.=Нет связи с Google. Проверьте интернет и что стоит «У кого есть доступ»: «Все».
+Код мос эмас. Кодни қайта нусхалаб, янги развертывание қилинг.=Код не совпадает. Скопируйте код заново и сделайте новое развертывание.
+Бу жадвалга бошқа қурилма уланган. Шу қурилмадан ёзиш учун «Узиш»ни босиб, қайта уланг.=К этой таблице подключено другое устройство. Чтобы писать с этого, нажмите «Отключить» и подключитесь снова.
+Жадвалга ёзиб бўлмади. Кейинроқ яна уринади.=Не удалось записать в таблицу. Попробуем ещё раз позже.
+Excel файл тайёр=Файл Excel готов
+Долглар=Долги|Чек №=Чек №|Сана=Дата|Телефон=Телефон|Товар=Товар|Сони=Кол-во|Ўлчов=Ед.|Сумма=Сумма|Скидка билан=Со скидкой|Ҳолати=Статус|Сотилган=Продан|Охирги чек=Последний чек|Бериши керак=Должен отдать|Қиймати=Стоимость|Кам қолган=Заканчивается|Етарли=Достаточно
+Чеклар=Чеки|Склад=Склад|Созлама=Настройки
+Чеклар, долглар, нархлар ва склад сонлари намуна.=Чеки, долги, цены и остатки на складе показаны для примера.
+Намуна чекларни ўчириш=Удалить примеры чеков
+Товар қидириш=Поиск товара|Чек қидириш=Поиск чека|Складдан қидириш=Поиск по складу|Исм бўйича қидириш=Поиск по имени
+Чек номери ёки исм=Номер чека или имя|Исм ёки номер ёзинг=Введите имя или номер
+Тозалаш=Очистить|Ёпиш=Закрыть|Орқага=Назад|Сақлаш=Сохранить|Ўчириш=Удалить
+Тўлов тури=Способ оплаты|Тўлов=Оплата
+Харидор исми (шарт эмас)=Имя покупателя (необязательно)|Кимга беряпмиз (исми)=Кому даём в долг (имя)
+Телефон номери=Номер телефона|Ҳозир қанча берди (бўлса)=Сколько дал сейчас (если дал)
+Товар қўшиш=Добавить товар|Неча кун=Период
+Охирги 7 кун=Последние 7 дней|Охирги 14 кун=Последние 14 дней|Охирги 30 кун=Последние 30 дней
+Ҳаммаси=Все|Нон=Хлеб|Сут=Молочное|Ичимлик=Напитки|Крупа=Крупы|Мева-сабзавот=Овощи и фрукты|Ширинлик=Сладости|Уй учун=Для дома|Бошқа=Другое
+Тугаган=Закончился|Бундай товар йўқ=Такого товара нет
+Товарлар=Товары|Жами=Итого|Чек: {} хил товар, {}=Чек: товаров {}, на {}
+Товарни босинг, шу ерга тушади=Нажмите на товар, он появится здесь
+Камайтириш=Уменьшить|Кўпайтириш=Увеличить|{} сони={}, количество
+{}: складда {} {} бор={}: на складе {} {}|{} тугаган={} закончился|{} {} бор={} {} в наличии|{}: складда етарли эмас={}: не хватает на складе
+Долгга олган одамнинг исмини ёзинг=Введите имя того, кто берёт в долг
+Телефон номерини тўлиқ ёзинг=Введите номер телефона полностью
+Берган пули чекдан кам бўлсин. Ҳаммасини берса, Наличные ёки Kaspi танланг=Сумма должна быть меньше чека. Если платит полностью, выберите Наличные или Kaspi
+Ким олди=Кто взял|Ким олган=Кто взял|Ҳозир берди=Дал сейчас|Долг бўлади=Останется долг
+Чек №{} сақланди=Чек №{} сохранён|Чекни кўриш=Открыть чек
+Дукен, {}=Дукен, {}|Бекор қилинган=Отменён|Исми ёзилмаган=Имя не указано|Берган=Отдал|Қолган долг=Остаток долга
+Чекни бекор қилиш=Отменить чек|Харидор=Покупатель|Чек топилмади=Чек не найден
+Охирги 300 та чек. Эскисини қидирув билан топинг.=Показаны последние 300 чеков. Старые ищите через поиск.
+Жами долгга берилган=Всего дано в долг|Қайтариб берилган=Возвращено|Олган=Взял|Қолган=Осталось
+Пул берди=Внести оплату|Ёпилган=Закрыт|Ҳеч ким топилмади=Никого не найдено
+Чек №{}, олди=Чек №{}, взял|Берди, {} (чек №{})=Отдал, {} (чек №{})
+{} пул берди={}: оплата долга|Қолган долг: =Остаток долга: |Қанча берди, ₸=Сколько отдал, ₸
+Суммани ёзинг=Введите сумму|Қолган долг {}, ундан кўп ёзилди=Остаток долга {}, введено больше|{} ₸ берди={} ₸ внесено
+Бор=Остаток|Нархи=Цена|Товар топилмади=Товар не найден|Кам қолган: {} та=Заканчивается: {}
+Ҳозир складда {}=Сейчас на складе {}|Қанча келди, {}=Сколько пришло, {}|Складга қўшиш=Добавить на склад|Сонини ёзинг=Введите количество|{}: энди {}={}: теперь {}
+Товарни ўзгартириш=Изменить товар|Янги товар=Новый товар|Номи=Название|Нархи, ₸=Цена, ₸|Сотиш нархи, ₸=Цена продажи, ₸|Ўзгартириш=Изменить|Складда қанча бор=Сколько на складе|Ўлчови=Единица|Тури=Категория|Шунча қолса, қизилда кўрсатилсин=Показывать красным, когда останется
+Номини ёзинг=Введите название|Нархини ёзинг=Введите цену|{} сақланди={}: сохранено|дона=шт|кг=кг
+Жами савдо=Всего продаж|Олинган пул=Получено денег|Одамлар бериши керак=Должны отдать|Складдаги товар=Товар на складе
+Энг яхши кун: {}, {}, {}=Лучший день: {}, {}, {}|Бу кунларда савдо бўлмаган=В эти дни продаж не было|Кунига ўртача {}=В среднем за день {}
+{} та={}|Кўп пул келтирган товарлар=Товары с наибольшей выручкой|Ҳали савдо йўқ=Продаж пока нет
+Маълумот фақат шу қурилманинг браузерида сақланади. Ҳар куни нусха олиб қўйинг.=Данные хранятся только в браузере этого устройства. Делайте копию каждый день.
+Нусха олиш (файл)=Сделать копию (файл)|Нусхадан тиклаш=Восстановить из копии|Ҳаммасини ўчириш=Удалить всё
+Чек №{} бекор қилинсинми?=Отменить чек №{}?|Товарлар складга қайтади. Чек долг ва статистикадан чиқади.=Товары вернутся на склад. Чек уйдёт из долгов и статистики.|Бекор қилиш=Отменить чек|Йўқ, қолсин=Нет, оставить
+Товар ўчирилсинми?=Удалить товар?|{} кассадан ва складдан ўчади. Эски чекларда қолади.={} исчезнет из кассы и склада. В старых чеках останется.
+Намуна чеклар ўчирилсинми?=Удалить примеры чеков?|Намуна чеклар ва долглар ўчади. Ўзингиз киритган чеклар, товарлар ва склад қолади.=Удалятся примеры чеков и долгов. Ваши чеки, товары и склад останутся.
+Ҳаммаси ўчирилсинми?=Удалить всё?|Ҳамма товар, чек ва долг ўчади. Қайтариб бўлмайди. Аввал нусха олинг.=Удалятся все товары, чеки и долги. Вернуть нельзя. Сначала сделайте копию.
+Нусха тикланди=Копия восстановлена|Бу файл Дукен нусхаси эмас. Ҳеч нарса ўзгармади.=Это не файл копии Дукен. Ничего не изменилось.
+Бу ерда маълумот сақланмайди. Сайтни интернетга қўйиб, оддий браузерда очинг.=Здесь данные не сохраняются. Выложите сайт в интернет и откройте в обычном браузере.
+Сақланган маълумотни ўқиб бўлмади. У ўчирилмади. Созламадан нусхани тикланг.=Не удалось прочитать сохранённые данные. Они не удалены. Восстановите копию в настройках.
+Охирги ўзгариш сақланмади. Созламадан нусха олиб қўйинг.=Последнее изменение не сохранилось. Сделайте копию в настройках.
+якшанба=воскресенье|душанба=понедельник|сешанба=вторник|чоршанба=среда|пайшанба=четверг|жума=пятница|шанба=суббота
+як=вс|ду=пн|се=вт|чо=ср|па=чт|жу=пт|ша=сб
+Оқ нон=Белый хлеб|Тандир нон=Тандырная лепёшка|Сут 1 л=Молоко 1 л|Қатиқ 1 л=Катык 1 л|Сариёғ 200 г=Масло сливочное 200 г|Тухум 10 та=Яйца 10 шт|Пишлоқ=Сыр
+Сув 1,5 л=Вода 1,5 л|Шарбат 1 л=Сок 1 л|Қора чой 250 г=Чёрный чай 250 г|Гуруч=Рис|Ун 5 кг=Мука 5 кг|Шакар=Сахар|Макарон 400 г=Макароны 400 г|Кунгабоқар ёғи 1 л=Подсолнечное масло 1 л|Туз 1 кг=Соль 1 кг
+Картошка=Картофель|Пиёз=Лук|Сабзи=Морковь|Помидор=Помидоры|Олма=Яблоки|Банан=Бананы|Конфет=Конфеты|Чипс=Чипсы|Кир порошок 1 кг=Стиральный порошок 1 кг|Совун=Мыло|Идиш ювгич=Средство для посуды|Туалет қоғози 4 та=Туалетная бумага 4 шт`;
+const PAT=[];
+for(const e of RUS.split(/[|\n]/)){const i=e.indexOf('='),u=e.slice(0,i),v=e.slice(i+1);
+ if(u.includes('{}'))PAT.push([RegExp('^'+u.split('{}').map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('(.+?)')+'$'),v]);else RU[u.trim()]=v.trim()}
+const dm=x=>x.replace(/(\d)-(янв|фев|мар|апр|май|июн|июл|авг|сен|окт|ноя|дек)/g,'$1 $2').replace(/(\d) дона(?=$| )/g,'$1 шт').replace(/^дона ×/,'шт ×');
+const small=x=>Object.hasOwn(RU,x)?RU[x]:dm(x).replace(/^(.+), (\S+)$/,(m,a,b)=>WD.includes(b)?a+', '+RU[b]:m);
+function tr(x){
+ const k=x.trim();if(lang!=='ru'||!k)return x;
+ let v=Object.hasOwn(RU,k)?RU[k]:null;
+ if(v===null)for(const[re,to]of PAT){const m=k.match(re);if(m){let i=1;v=to.replace(/\{\}/g,()=>small(m[i++]));break}}
+ if(v===null){const m=k.match(/^(.+): (.+)$/);v=m&&WD.some(w=>m[1].endsWith(w))?small(m[1])+': '+m[2]:small(k)}
+ return x.replace(k,()=>v);
+}
+const seen=new WeakMap();
+function put(o,key,get,set){
+ let m=seen.get(o);if(!m)seen.set(o,m={});
+ const now=get();if(!m[key]||m[key].out!==now)m[key]={src:now};
+ const v=tr(m[key].src);m[key].out=v;if(v!==now)set(v);
+}
+function walk(n){
+ if(n.nodeType===3)return void(n.parentNode?.closest('script,style,#lang,textarea')||put(n,'t',()=>n.data,v=>n.data=v));
+ if(n.nodeType!==1||n.matches('script,style,#lang'))return;
+ for(const a of['placeholder','aria-label','title'])if(n.hasAttribute(a))put(n,a,()=>n.getAttribute(a),v=>n.setAttribute(a,v));
+ n.childNodes.forEach(walk);
+}
+const mo=new MutationObserver(l=>{for(const m of l){if(m.type==='characterData')walk(m.target);m.addedNodes.forEach(walk)}});
+mo.observe(document.body,{childList:true,subtree:true,characterData:true});
+function setLang(l){
+ lang=l==='ru'?'ru':'uz';try{localStorage.setItem('karahaz.lang',lang)}catch{}
+ document.documentElement.lang=lang==='ru'?'ru':'uz-Cyrl';
+ for(const b of document.querySelectorAll('[data-lang]'))b.setAttribute('aria-pressed',b.dataset.lang===lang);
+ walk(document.body);
+}
+$('lang').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b){setLang(b.dataset.lang);changed()}});
+{let l='uz';try{l=localStorage.getItem('karahaz.lang')}catch{}setLang(l)}
+
+db=load();
+try{const c=JSON.parse(localStorage.getItem(CART)||'[]');if(Array.isArray(c))cart=c.filter(x=>x&&prod(x.id)&&x.q>0)}catch{}
+if(!broken)save();
+payForm();go(location.hash.slice(1));
+ready=true;gsave();if(gs.dirty)push();
+}
+</script>
+</body>
+</html>
